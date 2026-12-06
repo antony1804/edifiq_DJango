@@ -36,7 +36,7 @@
       {% endif %}
     </div>
     <form class="filters" method="get" style="margin-bottom:14px">
-      <input name="qf" value="{{ qf }}" placeholder="Buscar familiar (documento, nombre, teléfono, correo)..." aria-label="Buscar familiar">
+      <input name="qf" value="{{ qf }}" maxlength="100" placeholder="Buscar familiar (documento, nombre, teléfono, correo)..." aria-label="Buscar familiar">
       <button class="primary" type="submit">Buscar</button>
       <a class="secondary linkbutton" href="{% url role_ns|add:':module' 'apartamentos' %}">Limpiar</a>
     </form>
@@ -65,6 +65,7 @@
               <td>{{ f.persona.correo|default:"-" }}</td>
               <td>{{ f.fecha_ingreso|date:"d/m/Y" }}</td>
               <td>
+                <div class="row-actions">
                 {% if can_edit_familiar %}
                   <button type="button" class="textlink js-open-familiar-form" data-modal-title="Editar familiar" data-modal-url="{% url role_ns|add:':edit' 'residentes' f.row_key %}?modal=1">Editar</button>
                 {% endif %}
@@ -77,6 +78,7 @@
                 {% if not can_edit_familiar and not can_delete_familiar %}
                   <span class="muted">Consulta</span>
                 {% endif %}
+                </div>
               </td>
             </tr>
           {% empty %}

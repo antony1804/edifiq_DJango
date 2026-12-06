@@ -1,0 +1,22 @@
+{% load static %}
+{% if slug == 'personas' or slug == 'residentes' %}
+  <img src="{% static 'icons/personas.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'residentes_apartamentos' %}
+  <img src="{% static 'icons/mas.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'torres' %}
+  <img src="{% static 'icons/edificio.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'apartamentos' %}
+  <img src="{% static 'icons/apartamentos.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'visitas' %}
+  <img src="{% static 'icons/visitante.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'paquetes' %}
+  <img src="{% static 'icons/caja.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'recibos' %}
+  <img src="{% static 'icons/factura.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'zonas' %}
+  <img src="{% static 'icons/parque.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'reservas' %}
+  <img src="{% static 'icons/fecha.png' %}" alt="" aria-hidden="true">
+{% elif slug == 'usuarios' %}
+  <img src="{% static 'icons/usuario.png' %}" alt="" aria-hidden="true">
+{% endif %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="eyebrow">MÓDULOS / {{ etiqueta|upper }} / CARGA MASIVA</div>
+<div class="heading">
+  <div>
+    <h1>Subida masiva de {{ etiqueta }}</h1>
+    <p class="muted">Importa registros desde un archivo de Excel (.xlsx).</p>
+  </div>
+  <div class="heading-actions">
+    <a class="secondary linkbutton" href="{{ modulo_url }}">Volver al módulo</a>
+  </div>
+</div>
+
+<div class="panel form-panel">
+  <h2>1. Descarga la plantilla</h2>
+  <p class="muted">Usa la primera hoja del archivo para los datos y conserva los nombres de las columnas.</p>
+  <a class="secondary linkbutton" href="{{ plantilla_url }}">Descargar plantilla Excel</a>
+
+  <h2>2. Completa las columnas</h2>
+  <p><strong>Columnas obligatorias:</strong> {{ columnas_requeridas }}</p>
+  {% if tipo == 'personas' %}
+    <p class="muted">
+      Teléfono y correo son opcionales. Para asignar un apartamento, completa
+      también torre, numero_apartamento, tipo_residente y fecha_ingreso en la misma fila.
+      La fecha acepta AAAA-MM-DD o una fecha válida de Excel.
+    </p>
+    <p class="muted">
+      Las personas repetidas por tipo y número de documento se actualizan.
+      Las asignaciones existentes se actualizan y quedan vigentes.
+    </p>
+  {% else %}
+    <p class="muted">
+      La torre debe existir previamente. El piso no puede superar el máximo
+      registrado para esa torre (máximo 70). El campo activo es opcional.
+    </p>
+    <p class="muted">
+      Si ya existe el número de apartamento en esa torre, se actualizan sus datos.
+    </p>
+  {% endif %}
+  <p class="muted">Límite: 5 MB y {{ max_filas }} filas. Si una fila tiene errores, no se importa ninguna.</p>
+
+  <h2>3. Sube el archivo</h2>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+    <div class="actions">
+      <button class="primary" type="submit">Validar e importar</button>
+      <a class="secondary linkbutton" href="{{ modulo_url }}">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+{% if errores_importacion %}
+  <div class="panel" role="alert">
+    <h2>No se importaron los registros</h2>
+    <p class="muted">Corrige los errores del archivo y vuelve a subirlo.</p>
+    <ul>
+      {% for error in errores_importacion %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% if resultado_items %}
+  <div class="panel" role="status">
+    <h2>Importación completada</h2>
+    <div class="form-grid">
+      {% for label, value in resultado_items %}
+        <div class="field"><strong>{{ label }}</strong><span>{{ value }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

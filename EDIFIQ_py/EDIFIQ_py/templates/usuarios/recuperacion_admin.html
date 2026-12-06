@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="eyebrow">Usuarios</div>
+<h1>Recuperación de contraseñas</h1>
+<p class="muted">Revisa los datos enviados. Solo las solicitudes asociadas a una cuenta activa y a un vínculo vigente permiten generar una contraseña.</p>
+
+<nav class="receipt-tabs" aria-label="Secciones de usuarios">
+  <a class="secondary linkbutton" href="{% url role_ns|add:':module' 'usuarios' %}?vista=todos">Todos los usuarios</a>
+  <a class="secondary linkbutton" href="{% url role_ns|add:':module' 'usuarios' %}?vista=validar">Validar usuarios</a>
+  <a class="secondary linkbutton active" href="{% url role_ns|add:':solicitudes_recuperacion' %}" aria-current="page">Recuperación de contraseñas</a>
+</nav>
+
+{% for message in messages %}
+  <div class="notice {{ message.tags }}">{{ message }}</div>
+{% endfor %}
+
+<div class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Usuario y persona</th>
+          <th>Documento</th>
+          <th>Apartamento</th>
+          <th>Correo</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for solicitud in solicitudes %}
+          <tr>
+            <td>{{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}</td>
+            <td><strong>{{ solicitud.username }}</strong><div>{{ solicitud.nombres }} {{ solicitud.apellidos }}</div></td>
+            <td>{{ solicitud.tipo_documento }}<div>{{ solicitud.numero_documento }}</div></td>
+            <td>{{ solicitud.apartamento }}</td>
+            <td>{{ solicitud.correo }}</td>
+            <td>{{ solicitud.estado }}{% if solicitud.contrasena_expira and not solicitud.completada_en %}<div class="muted small">Vence: {{ solicitud.contrasena_expira|date:"d/m/Y H:i" }}</div>{% endif %}</td>
+            <td>
+              <div class="row-actions">
+                {% if solicitud.usuario_id and not solicitud.completada_en %}
+                  <form class="inline" method="post" action="{% url 'administrador:generar_contrasena_recuperacion' solicitud.pk %}" onsubmit="return confirm('¿Generar una nueva contraseña temporal y enviarla al correo indicado?');">
+                    {% csrf_token %}
+                    <button class="textlink" type="submit">Generar contraseña</button>
+                  </form>
+                {% endif %}
+                <form class="inline" method="post" action="{% url 'administrador:eliminar_solicitud_recuperacion' solicitud.pk %}" onsubmit="return confirm('¿Eliminar esta solicitud?');">
+                  {% csrf_token %}
+                  <button class="textlink danger" type="submit">Eliminar solicitud</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td class="empty" colspan="7">No hay solicitudes de recuperación.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Se muestran las 500 solicitudes más recientes.</p>
+</div>
+{% endblock %}

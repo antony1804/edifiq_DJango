@@ -1,0 +1,40 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Recuperar contraseña | EDIFIQ</title>
+  <link rel="stylesheet" href="{% static 'css/estilos_base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/formularios.css' %}">
+  <link rel="stylesheet" href="{% static 'css/autenticacion.css' %}">
+</head>
+<body class="auth-page">
+  <section class="auth-brand-panel">
+    <a class="auth-brand-logo" href="{% url 'home' %}">Edifi<span>Q</span></a>
+    <div class="auth-brand-copy">
+      <h2>Recupera el acceso a tu cuenta</h2>
+      <p>Verificaremos la información con los datos registrados en tu conjunto residencial.</p>
+    </div>
+  </section>
+  <section class="auth-page-right">
+    <a class="auth-back-link" href="{% url 'login' %}"><span aria-hidden="true">←</span>Volver a iniciar sesión</a>
+    <div class="auth-form-wrap auth-form-wrap-wide">
+      <form class="auth-form auth-form-register recovery-form" method="post">
+        {% csrf_token %}
+        <h2>Valida tus datos</h2>
+        <p class="muted">Completa la información asociada a tu cuenta. Si los datos coinciden, el administrador podrá enviarte una contraseña temporal.</p>
+        {% for message in messages %}<div class="auth-error {{ message.tags }}">{{ message }}</div>{% endfor %}
+        {% for error in form.non_field_errors %}<div class="auth-error">{{ error }}</div>{% endfor %}
+        {% for field in form %}
+          <label class="recovery-field">
+            <span>{{ field.label }}</span>
+            {{ field }}
+            {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+          </label>
+        {% endfor %}
+        <button type="submit">Enviar solicitud</button>
+      </form>
+    </div>
+  </section>
+</body>
+</html>

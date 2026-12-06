@@ -1,0 +1,60 @@
+/* Acceso y registro */
+.auth-page{position:relative;min-height:100vh;width:100%;display:grid;grid-template-columns:1fr 1fr;background:#DCE4F0}
+.auth-brand-panel{position:relative;overflow:hidden;background:#111827;color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between}
+.auth-brand-logo{color:#fff;text-decoration:none;font-size:24px;font-weight:800}
+.auth-brand-logo span{color:#a9c3ff}
+.auth-brand-copy h2{max-width:380px;font-size:clamp(28px,3vw,36px);line-height:1.2;letter-spacing:-.5px;margin-bottom:16px;color:#fff}
+.auth-brand-copy p{max-width:360px;color:#cddcfb;font-size:14px;line-height:1.7}
+.auth-brand-stats{display:flex;gap:32px}
+.auth-brand-stats div strong{display:block;font-size:22px;font-weight:800;color:#fff}
+.auth-brand-stats div small{display:block;color:#a9c3ff;font-size:11px;margin-top:3px}
+.auth-page-right{position:relative;background:#DCE4F0;display:flex;align-items:center;justify-content:center;padding:40px 24px}
+.auth-form-wrap{width:100%;max-width:380px}
+.auth-form{width:100%;background:#fff;border:1px solid #e9edf3;border-radius:16px;padding:44px 36px 36px;box-shadow:0 25px 60px rgba(23,32,51,.08);display:flex;flex-direction:column}
+.auth-form h2{color:#172033;font-size:26px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+.auth-form h2::after{content:"Ingresa a tu cuenta de EDIFIQ";display:block;color:#8a94a5;font-size:13px;font-weight:500;letter-spacing:0;margin-top:8px}
+.auth-form input{width:100%;font-family:inherit;font-size:14px;color:#172033;background:#f7faff;border:1px solid #e2e8f0;border-radius:9px;padding:13px 15px;margin-top:22px;outline:none;transition:.2s}
+.auth-form input::placeholder{color:#9aa4b2}
+.auth-form input:hover{border-color:#cbd9f7}
+.auth-form input:focus{background:#fff;border-color:#2463eb;box-shadow:0 0 0 3px rgba(36,99,235,.12)}
+.auth-error{color:#d1453b;background:#fdf1f0;border:1px solid #f6d4d1;border-radius:8px;font-size:13px;font-weight:600;padding:10px 13px;margin-top:18px}
+.auth-form button{width:100%;font-family:inherit;font-size:14px;font-weight:700;color:#fff;background:#2463eb;border:none;border-radius:9px;padding:14px;margin-top:28px;cursor:pointer;box-shadow:0 10px 25px rgba(36,99,235,.22);transition:.2s}
+.auth-form button:hover{background:#174fc4;transform:translateY(-1px)}
+.auth-form button:active{transform:translateY(0)}
+.auth-back-link{position:absolute;top:24px;left:24px;display:inline-flex;align-items:center;gap:7px;color:#98a2b3;font-size:13px;font-weight:600;text-decoration:none;transition:color .2s}
+.auth-back-link span{font-size:17px;line-height:1}
+.auth-back-link:hover{color:#667085;text-decoration:underline}
+.login-body{min-height:100vh;display:grid;place-items:center;background:linear-gradient(135deg,#111827 0%,#1e3a8a 55%,#2463eb 100%);padding:24px}
+.login-panel{background:#fff;width:440px;max-width:100%;padding:42px 40px;border-radius:20px;box-shadow:0 25px 60px rgba(2,6,23,.35);text-align:center}
+.login-panel h1{font-size:26px;margin:14px 0 6px;color:#111827}
+.login-panel p{color:#667085;margin:0 0 26px}
+.login-panel form{text-align:left;display:grid;gap:16px}
+.login-panel label{font-size:13px;font-weight:600;display:grid;gap:8px;color:#344054}
+.login-panel input{padding:12px 14px;border:1px solid #d0d5dd;border-radius:10px;width:100%}
+.login-panel .primary{width:100%;justify-content:center;margin-top:4px}
+.mark.big{width:64px;height:64px;font-size:30px;margin:0 auto 6px;border-radius:18px}
+.auth-form-wrap-wide{max-width:520px}
+.auth-form-register h2::after{content:"Completa los pasos para crear tu acceso";display:block;color:#8a94a5;font-size:13px;font-weight:500;letter-spacing:0;margin-top:8px}
+.reg-progress{display:flex;align-items:center;gap:10px;margin:18px 0 8px}
+.reg-step{display:flex;align-items:center;gap:8px;color:#667085;font-weight:600;font-size:13px}
+.reg-step-num{width:28px;height:28px;border-radius:999px;display:inline-grid;place-items:center;background:#e5eaf1;color:#475467;font-weight:800;font-size:13px}
+.reg-step.is-done .reg-step-num,.reg-step.is-current .reg-step-num{background:#2463eb;color:#fff}
+.reg-step.is-current .reg-step-label{color:#172033}
+.reg-progress-line{flex:1;height:4px;border-radius:999px;background:#e5eaf1}
+.reg-progress-line.is-done{background:#2463eb}
+.reg-subtitle{color:#667085;font-size:13px;margin:6px 0 4px;line-height:1.5}
+.reg-fields{display:grid;gap:12px;margin-top:10px}
+.reg-field{display:grid;gap:6px}
+.reg-field label{font-size:13px;font-weight:700;color:#344054}
+.reg-help{color:#667085;font-size:12px}
+.reg-field.has-error input,.reg-field.has-error select{border-color:#f04438;box-shadow:0 0 0 3px rgba(240,68,56,.10)}
+.reg-actions{display:flex;gap:10px;margin-top:22px;align-items:center}
+.reg-actions button{margin-top:0;flex:1}
+.reg-actions .reg-secondary{flex:0 0 auto;margin-top:0;text-align:center}
+.auth-alt{margin-top:18px;color:#667085;font-size:13px;text-align:center}
+.auth-alt a{color:#2463eb;font-weight:700}
+.auth-alt a:hover{text-decoration:underline}
+.recovery-form{max-height:calc(100vh - 48px);overflow-y:auto}
+
+@media (max-width:860px){.auth-page{grid-template-columns:1fr}.auth-brand-panel{display:none}}
+@media (max-width:680px){.login-panel,.auth-form{padding:30px 22px}}

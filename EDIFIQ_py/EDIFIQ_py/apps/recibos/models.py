@@ -9,9 +9,10 @@ class Recibo(models.Model):
         db_column='id_tipo_servicio',
     )
     periodo = models.CharField(max_length=20)
-    valor = models.DecimalField(max_digits=12, decimal_places=2)
-    fecha_emision = models.DateField()
-    fecha_vencimiento = models.DateField()
+    valor = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    fecha_emision = models.DateField(verbose_name='Fecha de llegada')
+    fecha_vencimiento = models.DateField(null=True, blank=True)
+    fecha_pago = models.DateField(null=True, blank=True, verbose_name='Fecha de pago')
     estado_recibo = models.ForeignKey(
         'core.EstadoRecibo',
         on_delete=models.PROTECT,

@@ -1,0 +1,174 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EdifiQ facilita la gestión de conjuntos residenciales desde una sola plataforma.">
+  <title>EdifiQ | Gestión residencial</title>
+  <link rel="stylesheet" href="{% static 'css/inicio.css' %}">
+</head>
+<body>
+  <div class="landing-page">
+    <header class="landing-header">
+      <div class="landing-navbar">
+        <a href="{% url 'home' %}" class="landing-logo">Edifi<span>Q</span></a>
+        <nav class="landing-nav" aria-label="Navegación principal">
+          <a href="#inicio">Inicio</a>
+          <a href="#funcionalidades">Funcionalidades</a>
+          <a href="#beneficios">Beneficios</a>
+        </nav>
+        <a href="{% url 'login' %}" class="navbar-button">Iniciar sesión</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero-section" id="inicio">
+        <div class="hero-container">
+          <div class="hero-text">
+            <span class="hero-label">GESTIÓN RESIDENCIAL</span>
+            <h1>Gestiona tu conjunto <span>de forma sencilla.</span></h1>
+            <p>
+              EdifiQ es una plataforma diseñada para facilitar la administración
+              de conjuntos residenciales, centralizando residentes, visitas,
+              paquetería, reservas y servicios en un solo lugar.
+            </p>
+            <div class="hero-actions">
+              <a href="{% url 'login' %}" class="primary-button">Iniciar sesión <span aria-hidden="true">→</span></a>
+              <a href="#funcionalidades" class="secondary-button">Ver funcionalidades</a>
+            </div>
+          </div>
+
+          <div class="hero-dashboard" aria-label="Vista previa del panel de EdifiQ">
+            <div class="dashboard-window">
+              <div class="dashboard-top">
+                <div class="dashboard-brand">
+                  <div class="dashboard-logo">Q</div>
+                  <div>
+                    <strong>EdifiQ</strong>
+                    <small>Panel de administración</small>
+                  </div>
+                </div>
+                <span class="dashboard-user">Admin</span>
+              </div>
+              <div class="dashboard-body">
+                <div class="dashboard-stat-row">
+                  <span class="dashboard-stat-icon"><img src="{% static 'icons/comunidad.png' %}" alt=""></span>
+                  <div><strong>Residentes</strong><small>Apartamentos registrados</small></div>
+                </div>
+                <div class="dashboard-stat-row">
+                  <span class="dashboard-stat-icon"><img src="{% static 'icons/paquete.png' %}" alt=""></span>
+                  <div><strong>Paquetes</strong><small>Gestión de paquetería</small></div>
+                </div>
+                <div class="dashboard-stat-row">
+                  <span class="dashboard-stat-icon"><img src="{% static 'icons/reserva.png' %}" alt=""></span>
+                  <div><strong>Reservas</strong><small>Salón social y zonas comunes</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="features-section" id="funcionalidades">
+        <div class="section-container">
+          <div class="section-heading">
+            <div>
+              <span>FUNCIONALIDADES</span>
+              <h2>Todo lo que necesitas</h2>
+            </div>
+            <p>Herramientas pensadas para administradores, vigilantes y residentes, todo desde una sola plataforma.</p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <img src="{% static 'icons/comunidad.png' %}" alt="">
+              <div><h3>Residentes</h3><p>Administra la información de residentes, apartamentos y usuarios del conjunto.</p></div>
+            </article>
+            <article class="feature-card">
+              <img src="{% static 'icons/paquete.png' %}" alt="">
+              <div><h3>Paquetería</h3><p>Registra los paquetes recibidos y facilita su entrega a los residentes.</p></div>
+            </article>
+            <article class="feature-card">
+              <img src="{% static 'icons/visita.png' %}" alt="">
+              <div><h3>Visitas</h3><p>Controla el registro, ingreso y salida de visitantes del conjunto.</p></div>
+            </article>
+            <article class="feature-card">
+              <img src="{% static 'icons/reserva.png' %}" alt="">
+              <div><h3>Reservas</h3><p>Gestiona las reservas de salones y zonas comunes de manera organizada.</p></div>
+            </article>
+            <article class="feature-card">
+              <img src="{% static 'icons/recibo.png' %}" alt="">
+              <div><h3>Recibos</h3><p>Consulta y administra los recibos relacionados con los servicios del conjunto.</p></div>
+            </article>
+            <article class="feature-card">
+              <img src="{% static 'icons/seguridad.png' %}" alt="">
+              <div><h3>Seguridad</h3><p>Mejora el control de accesos y la seguridad de la información residencial.</p></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="benefits-section" id="beneficios">
+        <div class="benefits-container">
+          <div class="benefits-text">
+            <span>¿POR QUÉ EDIFIQ?</span>
+            <h2>Una administración<br>más organizada.</h2>
+            <p>
+              Centraliza la información y las operaciones de tu conjunto residencial
+              en una sola plataforma, facilitando el trabajo de administradores,
+              vigilantes y residentes.
+            </p>
+            <div class="benefits-list">
+              <div class="benefit"><span aria-hidden="true">✓</span><p>Información centralizada</p></div>
+              <div class="benefit"><span aria-hidden="true">✓</span><p>Procesos más rápidos y organizados</p></div>
+              <div class="benefit"><span aria-hidden="true">✓</span><p>Mayor control de las actividades</p></div>
+              <div class="benefit"><span aria-hidden="true">✓</span><p>Acceso según el rol del usuario</p></div>
+            </div>
+          </div>
+
+          <div class="benefits-visual" aria-hidden="true">
+            <div class="benefits-main-card">
+              <div class="benefits-card-header">
+                <div class="big-q">Q</div>
+                <div><strong>EdifiQ</strong></div>
+              </div>
+              <div class="benefits-card-body">
+                <div class="mini-line"></div>
+                <div class="mini-line medium"></div>
+                <div class="mini-line short"></div>
+              </div>
+              <div class="benefits-card-footer"><span>●</span></div>
+            </div>
+            <div class="floating-card floating-card-one"><strong>Paquete entregado</strong></div>
+            <div class="floating-card floating-card-two"><strong>Visita registrada</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="final-section">
+        <div class="final-content">
+          <h2>¿Listo para empezar?</h2>
+          <a href="{% url 'login' %}" class="final-button">Iniciar sesión</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <div class="footer-container">
+        <div class="footer-brand">
+          <a href="{% url 'home' %}">Edifi<span>Q</span></a>
+          <p>Sistema de gestión para conjuntos residenciales.</p>
+        </div>
+        <nav class="footer-links" aria-label="Navegación del pie de página">
+          <a href="#inicio">Inicio</a>
+          <a href="#funcionalidades">Funcionalidades</a>
+          <a href="#beneficios">Beneficios</a>
+          <a href="{% url 'login' %}">Iniciar sesión</a>
+        </nav>
+      </div>
+      <div class="footer-bottom"><span>© 2026 EdifiQ. Todos los derechos reservados.</span></div>
+    </footer>
+  </div>
+</body>
+</html>

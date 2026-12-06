@@ -1,4 +1,4 @@
-﻿<form method="post" action="{% url role_ns|add:':edit' slug form.instance.pk %}?modal=1" class="persona-edit-form">
+<form method="post" action="{% if editing %}{% url role_ns|add:':edit' slug form.instance.pk %}{% else %}{% url role_ns|add:':create' slug %}{% endif %}?modal=1" class="persona-edit-form">
   {% csrf_token %}
   <input type="hidden" name="modal" value="1">
   {% if form.non_field_errors %}<div class="notice">{{ form.non_field_errors }}</div>{% endif %}
@@ -12,9 +12,9 @@
       </div>
     {% endfor %}
   </div>
-  <p class="muted small">Solo puedes editar teléfono, correo y estado (activo/inactivo). Los datos de identidad no son modificables.</p>
+  {% if editing %}<p class="muted small">Solo puedes editar teléfono, correo y estado (activo/inactivo). Los datos de identidad no son modificables.</p>{% endif %}
   <div class="actions">
-    <button class="primary" type="submit">Guardar cambios</button>
-    <button class="secondary" type="button" onclick="document.getElementById('persona-edit-modal') && document.getElementById('persona-edit-modal').close()">Cancelar</button>
+    <button class="primary" type="submit">{% if editing %}Guardar cambios{% else %}Registrar persona{% endif %}</button>
+    <button class="secondary js-modal-cancel" type="button">Cancelar</button>
   </div>
 </form>

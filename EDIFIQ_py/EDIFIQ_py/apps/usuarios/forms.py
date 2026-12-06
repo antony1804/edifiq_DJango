@@ -1,11 +1,13 @@
-﻿from django import forms
+from django import forms
 from django.contrib.auth.password_validation import validate_password
 
+from apps.core.formularios.validacion import ValidatedForm, ValidatedModelForm
 from apps.core.models import TipoDocumento, Usuario as UsuarioEsquema
+from apps.core.seguridad.validaciones_contrasena import AYUDA_CONTRASENA
 from apps.personas.models import Persona
 
 
-class RegistroPersonaForm(forms.ModelForm):
+class RegistroPersonaForm(ValidatedModelForm):
     """Paso 1: creaciÃ³n de Persona (no otorga acceso al sistema)."""
 
     tipo_documento = forms.ModelChoiceField(
@@ -34,7 +36,7 @@ class RegistroPersonaForm(forms.ModelForm):
             if name in placeholders:
                 field.widget.attrs['placeholder'] = placeholders[name]
         self.fields['numero_documento'].help_text = 'Solo nÃºmeros, mÃ¡ximo 10 dÃ­gitos.'
-        self.fields['telefono'].help_text = 'Opcional. Solo nÃºmeros, mÃ¡ximo 10 dÃ­gitos.'
+        self.fields['telefono'].help_text = 'Opcional. Si lo ingresas, debe tener exactamente 10 dÃ­gitos.'
         self.fields['correo'].required = False
 
     @staticmethod
@@ -55,8 +57,8 @@ class RegistroPersonaForm(forms.ModelForm):
     def clean_telefono(self):
         import re
         val = (self.cleaned_data.get('telefono') or '').strip()
-        if val and not re.fullmatch(r'\d{1,10}', val):
-            raise forms.ValidationError('El telÃ©fono debe tener solo dÃ­gitos (mÃ¡ximo 10).')
+        if val and not re.fullmatch(r'\d{10}', val):
+            raise forms.ValidationError('El telÃ©fono debe tener exactamente 10 dÃ­gitos numÃ©ricos.')
         return val or None
 
     def clean_correo(self):
@@ -78,21 +80,32 @@ class RegistroPersonaForm(forms.ModelForm):
         return data
 
 
-class RegistroCuentaForm(forms.Form):
+class RegistroCuentaForm(ValidatedForm):
     """Paso 2: creaciÃ³n de cuenta de acceso vinculada a una Persona existente."""
 
     username = forms.CharField(
         label='Nombre de usuario',
-        max_length=150,
+        max_length=50,
         widget=forms.TextInput(attrs={'class': 'field-input', 'placeholder': 'Nombre de usuario', 'autocomplete': 'username'}),
     )
     password1 = forms.CharField(
-        label='ContraseÃ±a',
-        widget=forms.PasswordInput(attrs={'class': 'field-input', 'placeholder': 'ContraseÃ±a', 'autocomplete': 'new-password'}),
+        label='Contraseña',
+        help_text=AYUDA_CONTRASENA,
+        widget=forms.PasswordInput(attrs={
+            'class': 'field-input',
+            'placeholder': 'Contraseña',
+            'autocomplete': 'new-password',
+            'minlength': '8',
+        }),
     )
     password2 = forms.CharField(
-        label='Confirmar contraseÃ±a',
-        widget=forms.PasswordInput(attrs={'class': 'field-input', 'placeholder': 'Confirmar contraseÃ±a', 'autocomplete': 'new-password'}),
+        label='Confirmar contraseña',
+        widget=forms.PasswordInput(attrs={
+            'class': 'field-input',
+            'placeholder': 'Confirmar contraseña',
+            'autocomplete': 'new-password',
+            'minlength': '8',
+        }),
     )
 
     def clean_username(self):

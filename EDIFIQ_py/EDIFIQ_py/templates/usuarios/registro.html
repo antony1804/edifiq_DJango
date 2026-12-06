@@ -1,4 +1,4 @@
-{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registro | EDIFIQ</title><link rel="stylesheet" href="{% static 'css/style.css' %}"></head><body class="auth-page">
+{% load static %}<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registro | EDIFIQ</title><link rel="stylesheet" href="{% static 'css/estilos_base.css' %}"><link rel="stylesheet" href="{% static 'css/formularios.css' %}?v=3"><link rel="stylesheet" href="{% static 'css/autenticacion.css' %}"><script defer src="{% static 'js/validacion_contrasena.js' %}?v=2"></script></head><body class="auth-page">
   <section class="auth-brand-panel">
     <a class="auth-brand-logo" href="{% url 'login' %}">Edifi<span>Q</span></a>
     <div class="auth-brand-copy">
@@ -11,6 +11,7 @@
     </div>
   </section>
   <section class="auth-page-right">
+    <a class="auth-back-link" href="{% url 'home' %}"><span aria-hidden="true">←</span>Volver al inicio</a>
     <div class="auth-form-wrap auth-form-wrap-wide">
       <form class="auth-form auth-form-register" method="post" novalidate>{% csrf_token %}
         <h2>Registro</h2>

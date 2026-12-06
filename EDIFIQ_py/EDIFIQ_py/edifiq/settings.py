@@ -1,7 +1,11 @@
-﻿import os
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+from .entorno import cargar_env
+
+cargar_env(BASE_DIR)
+
 SECRET_KEY = 'django-insecure-edifiq-dev-key'
 DEBUG = True
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
@@ -12,6 +16,7 @@ INSTALLED_APPS = [
     'apps.core',
     'apps.personas',
     'apps.usuarios',
+    'apps.recuperacion',
     'apps.residentes',
     'apps.visitas',
     'apps.paquetes',
@@ -25,7 +30,7 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
-    'apps.core.schema_auth.SchemaAuthenticationMiddleware',
+    'apps.core.seguridad.autenticacion_esquema.SchemaAuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'apps.core.middleware.NoStoreAuthenticatedCacheMiddleware',
@@ -48,7 +53,7 @@ DATABASES = {
         'ENGINE': 'django.db.backends.mysql',
         'NAME': os.environ.get('DB_NAME', 'edifiq'),
         'USER': os.environ.get('DB_USER', 'antony'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'ant2613z'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
         'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
         'PORT': os.environ.get('DB_PORT', '3308'),
         'OPTIONS': {
@@ -68,17 +73,36 @@ DATABASES = {
 MIGRATION_MODULES = {
     'core': None,
     'usuarios': None,
-    'personas': 'edifiq.test_migrations.personas',
-    'residentes': 'edifiq.test_migrations.residentes',
-    'visitas': 'edifiq.test_migrations.visitas',
-    'paquetes': 'edifiq.test_migrations.paquetes',
-    'reservas': 'edifiq.test_migrations.reservas',
-    'recibos': 'edifiq.test_migrations.recibos',
-    'legado': 'edifiq.test_migrations.legado',
+    'personas': 'edifiq.migraciones_prueba.personas',
+    'residentes': 'edifiq.migraciones_prueba.residentes',
+    'visitas': 'edifiq.migraciones_prueba.visitas',
+    'paquetes': 'edifiq.migraciones_prueba.paquetes',
+    'reservas': 'edifiq.migraciones_prueba.reservas',
+    'recibos': 'edifiq.migraciones_prueba.recibos',
+    'legado': 'edifiq.migraciones_prueba.legado',
 }
 
-AUTH_PASSWORD_VALIDATORS = []
-DATABASE_ROUTERS = ['apps.legado.router.LegacyRouter']
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        'NAME': (
+            'apps.core.seguridad.validaciones_contrasena.'
+            'LongitudMinimaContrasenaValidator'
+        ),
+    },
+    {
+        'NAME': (
+            'apps.core.seguridad.validaciones_contrasena.'
+            'MayusculaContrasenaValidator'
+        ),
+    },
+    {
+        'NAME': (
+            'apps.core.seguridad.validaciones_contrasena.'
+            'CaracterEspecialContrasenaValidator'
+        ),
+    },
+]
+DATABASE_ROUTERS = ['apps.legado.enrutador.EnrutadorLegado']
 LANGUAGE_CODE = 'es-co'
 TIME_ZONE = 'America/Bogota'
 USE_I18N = True
@@ -90,7 +114,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
-TEST_RUNNER = 'edifiq.test_runner.SchemaManagedTestRunner'
+TEST_RUNNER = 'edifiq.ejecutor_pruebas.SchemaManagedTestRunner'
 
 # Autenticación y sesión basadas solo en tablas originales del esquema (sin auth_user, django_session, usuarios_perfil).
 SESSION_ENGINE = 'django.contrib.sessions.backends.signed_cookies'

@@ -1,15 +1,16 @@
-﻿{% extends 'base.html' %}{% block content %}
+{% extends 'base.html' %}{% block content %}
 <div class="eyebrow">MÓDULOS / CONSULTA</div>
 <div class="heading">
   <div>
     <h1>{{ title }}</h1>
-    <p class="muted">Consulta, filtros y gestión de registros</p>
+    <p class="muted">{% if role == 'Vigilante' %}Consulta de información residencial{% else %}Consulta, filtros y gestión de registros{% endif %}</p>
   </div>
   <div class="heading-actions">
     {% if can_report %}<a class="secondary linkbutton" href="{% url role_ns|add:':reporte_pdf' slug %}?{{ request.GET.urlencode }}">Descargar PDF</a>{% endif %}
     {% if slug == 'torres' %}
       {% if can_bulk %}<button type="button" class="primary linkbutton js-open-torre-modal" data-modal-title="Registrar torre" data-modal-url="{% url role_ns|add:':torre_masiva' %}?modal=1">+ Registrar torre</button>{% endif %}
     {% elif slug == 'apartamentos' %}
+      {% if role == 'Administrador' %}<a class="secondary linkbutton" href="{% url role_ns|add:':carga_masiva_apartamentos' %}">Subida masiva</a>{% endif %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-apartamento-form" data-modal-title="Registrar apartamento" data-modal-url="{% url role_ns|add:':create' 'apartamentos' %}?modal=1">+ Registrar apartamento</button>{% endif %}
     {% elif slug == 'residentes' and role == 'Residente' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-familiar-form" data-modal-title="Registrar familiar" data-modal-url="{% url role_ns|add:':create' 'residentes' %}?modal=1">+ Registrar familiar</button>{% endif %}
@@ -19,12 +20,16 @@
       {% if can_create %}<button type="button" class="primary linkbutton js-open-paquete-form" data-modal-title="Registrar paquete" data-modal-url="{% url role_ns|add:':create' 'paquetes' %}?modal=1">+ Registrar paquete</button>{% endif %}
     {% elif slug == 'recibos' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-recibo-form" data-modal-title="Registrar recibo" data-modal-url="{% url role_ns|add:':create' 'recibos' %}?modal=1">+ Registrar recibo</button>{% endif %}
+      {% if can_create and role != 'Residente' %}<button type="button" class="secondary linkbutton js-open-recibos-masivos" data-modal-title="Registro masivo de recibos" data-modal-url="{% url role_ns|add:':recibos_masivos' %}">+ Generar recibos por torre</button>{% endif %}
     {% elif slug == 'reservas' and role != 'Vigilante' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-reserva-form" data-modal-title="Nueva reserva" data-modal-url="{% url role_ns|add:':create' 'reservas' %}?modal=1">+ Nueva reserva</button>{% endif %}
     {% elif slug == 'zonas' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-zona-form" data-modal-title="Registrar zona común" data-modal-url="{% url role_ns|add:':create' 'zonas' %}?modal=1">+ Registrar zona</button>{% endif %}
     {% elif slug == 'visitas' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-visita-form" data-modal-title="Registrar visita" data-modal-url="{% url role_ns|add:':create' 'visitas' %}?modal=1">+ Registrar visita</button>{% endif %}
+    {% elif slug == 'personas' %}
+      {% if role == 'Administrador' %}<a class="secondary linkbutton" href="{% url role_ns|add:':carga_masiva_personas' %}">Subida masiva</a>{% endif %}
+      {% if can_create %}<button type="button" class="primary linkbutton js-open-persona-form" data-modal-title="Registrar persona" data-modal-url="{% url role_ns|add:':create' 'personas' %}?modal=1">+ Registrar persona</button>{% endif %}
     {% elif slug == 'usuarios' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-usuario-form" data-modal-title="Registrar usuario" data-modal-url="{% url role_ns|add:':create' 'usuarios' %}?modal=1">+ Registrar usuario</button>{% endif %}
     {% else %}
@@ -34,15 +39,16 @@
   </div>
 </div>
 <div class="panel">
-  {% if slug == 'recibos' and role == 'Administrador' %}
-    <nav class="receipt-tabs" aria-label="Secciones de recibos">
-      <a class="secondary linkbutton {% if recibo_vista == 'todos' %}active{% endif %}" href="{% url role_ns|add:':module' slug %}?vista=todos">Todos los recibos</a>
-      <a class="secondary linkbutton {% if recibo_vista == 'revision' %}active{% endif %}" href="{% url role_ns|add:':module' slug %}?vista=revision">Pendientes por revisar</a>
+  {% if slug == 'usuarios' and role == 'Administrador' %}
+    <nav class="receipt-tabs" aria-label="Secciones de usuarios">
+      <a class="secondary linkbutton {% if usuarios_vista == 'todos' %}active{% endif %}" href="{% url role_ns|add:':module' slug %}?vista=todos">Todos los usuarios</a>
+      <a class="secondary linkbutton {% if usuarios_vista == 'validar' %}active{% endif %}" href="{% url role_ns|add:':module' slug %}?vista=validar">Validar usuarios</a>
+      <a class="secondary linkbutton" href="{% url role_ns|add:':solicitudes_recuperacion' %}">Recuperación de contraseñas</a>
     </nav>
   {% endif %}
   <form class="filters" method="get">
-    <input name="q" value="{{ q }}" placeholder="{% if slug == 'residentes' and role == 'Residente' %}Buscar familiar por documento, nombre, teléfono o correo...{% else %}Buscar registros...{% endif %}" aria-label="Buscar">
-    {% if slug == 'recibos' and role == 'Administrador' %}<input type="hidden" name="vista" value="{{ recibo_vista }}">{% endif %}
+    <input name="q" value="{{ q }}" maxlength="100" placeholder="{% if slug == 'residentes' and role == 'Residente' %}Buscar familiar por documento, nombre, teléfono o correo...{% else %}Buscar registros...{% endif %}" aria-label="Buscar">
+    {% if slug == 'usuarios' and role == 'Administrador' %}<input type="hidden" name="vista" value="{{ usuarios_vista }}">{% endif %}
     {% if slug == 'personas' %}
       <select name="tipo_documento" aria-label="Tipo de documento">
         <option value="">Todos los tipos de documento</option>
@@ -50,12 +56,14 @@
           <option value="{{ td.pk }}" {% if persona_tipo_documento == td.pk|stringformat:"s" %}selected{% endif %}>{{ td.abreviatura }} - {{ td.nombre }}</option>
         {% endfor %}
       </select>
-      <select name="estado_persona" aria-label="Estado">
-        <option value="">Todos los estados</option>
-        {% for value,label in persona_estado_choices %}
-          <option value="{{ value }}" {% if persona_estado == value %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
+      {% if role != 'Vigilante' %}
+        <select name="estado_persona" aria-label="Estado">
+          <option value="">Todos los estados</option>
+          {% for value,label in persona_estado_choices %}
+            <option value="{{ value }}" {% if persona_estado == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      {% endif %}
     {% elif slug == 'apartamentos' %}
       <select name="torre" aria-label="Torre">
         <option value="">Todas las torres</option>
@@ -126,9 +134,6 @@
           {% endfor %}
         </select>
       {% endif %}
-      <label class="date-filter"><span>Vence desde</span><input type="date" name="vence_desde" value="{{ vence_desde }}"></label>
-      <label class="date-filter"><span>Vence hasta</span><input type="date" name="vence_hasta" value="{{ vence_hasta }}"></label>
-      {% if role != 'Residente' %}<label class="date-filter"><span>Valor mínimo</span><input type="number" min="0" step="0.01" name="valor_minimo" value="{{ valor_minimo }}"></label>{% endif %}
     {% elif slug == 'visitas' %}
       <select name="visita_tipo" aria-label="Tipo de visita">
         <option value="">Todos los tipos</option>
@@ -183,7 +188,15 @@
     <table>
       <thead>
         <tr>
-          {% if slug == 'personas' %}
+          {% if slug == 'personas' and role == 'Vigilante' %}
+            <th>Tipo documento</th>
+            <th>Número documento</th>
+            <th>Nombres</th>
+            <th>Apellidos</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Apartamento</th>
+          {% elif slug == 'personas' %}
             <th>ID</th>
             <th>Tipo documento</th>
             <th>Número documento</th>
@@ -243,36 +256,33 @@
             <th>Salida</th>
             <th>Estado</th>
             <th>Acciones</th>
-          {% elif slug == 'recibos' and role == 'Administrador' and recibo_vista == 'revision' %}
-            <th>Servicio</th>
-            <th>Periodo</th>
-            <th>Valor</th>
-            <th>Apartamento</th>
-            <th>Comprobante</th>
-            <th>Acciones</th>
-          {% elif slug == 'recibos' and role == 'Residente' %}
-            <th>Servicio</th>
-            <th>Periodo</th>
-            <th>Valor</th>
-            <th>Vencimiento</th>
-            <th>Estado</th>
-            <th>Acciones</th>
           {% elif slug == 'recibos' %}
             <th>Servicio</th>
             <th>Periodo</th>
-            <th>Valor</th>
-            <th>Apartamento</th>
-            <th>Vencimiento</th>
+            <th>Fecha de llegada</th>
+            {% if role != 'Residente' %}<th>Apartamento</th>{% endif %}
+            <th>Estado</th>
+            <th>Fecha de pago</th>
+            <th>Acciones</th>
+          {% elif slug == 'usuarios' %}
+            <th>Usuario</th>
+            <th>Tipo documento</th>
+            <th>Número documento</th>
+            <th>Nombres</th>
+            <th>Apellidos</th>
+            <th>Teléfono</th>
+            <th>Correo</th>
+            <th>Rol</th>
             <th>Estado</th>
             <th>Acciones</th>
-          {% elif slug == 'reservas' and role != 'Vigilante' %}
+          {% elif slug == 'reservas' %}
             <th>Zona común</th>
-            {% if role == 'Administrador' %}<th>Apartamento</th>{% endif %}
+            {% if role == 'Administrador' or role == 'Vigilante' %}<th>Apartamento</th>{% endif %}
             <th>Fecha</th>
             <th>Horario</th>
             <th>Invitados</th>
             <th>Estado</th>
-            <th>Acciones</th>
+            {% if role != 'Vigilante' %}<th>Acciones</th>{% endif %}
           {% else %}
             <th>ID</th>
             <th>Registro</th>
@@ -341,31 +351,47 @@
           {% for row in rows %}
             {% with item=row.item %}
               <tr>
-                <td>{{ item.id_persona }}</td>
-                <td>{{ item.tipo_documento.abreviatura|default:item.tipo_documento.nombre|default:item.tipo_documento }}</td>
-                <td>{{ item.numero_documento }}</td>
-                <td>{{ item.nombres }}</td>
-                <td>{{ item.apellidos }}</td>
-                <td>{{ item.telefono|default:"—" }}</td>
-                <td>{{ item.correo|default:"—" }}</td>
-                <td>{% if item.activo %}<span class="badge ok">Activo</span>{% else %}<span class="badge muted">Inactivo</span>{% endif %}</td>
-                <td>
-                  {% if can_edit %}
-                    <div class="row-actions">
-                      <button type="button" class="textlink js-edit-persona" data-edit-url="{% url role_ns|add:':edit' 'personas' row.key %}?modal=1">Editar</button>
-                      <form class="inline" action="{% url role_ns|add:':toggle_estado' 'personas' row.key %}" method="post" onsubmit="return confirm('{% if item.activo %}¿Desactivar esta persona? Podrá reactivarse luego, pero quedará inactiva en el sistema.{% else %}¿Activar esta persona?{% endif %}');">
-                        {% csrf_token %}
-                        <button type="submit" class="{% if item.activo %}danger-link{% else %}textlink{% endif %}">{% if item.activo %}Desactivar{% else %}Activar{% endif %}</button>
-                      </form>
-                    </div>
-                  {% else %}
-                    <span class="muted">Consulta</span>
-                  {% endif %}
-                </td>
+                {% if role == 'Vigilante' %}
+                  <td>{{ item.tipo_documento.abreviatura|default:item.tipo_documento.nombre|default:item.tipo_documento }}</td>
+                  <td>{{ item.numero_documento }}</td>
+                  <td>{{ item.nombres }}</td>
+                  <td>{{ item.apellidos }}</td>
+                  <td>{{ item.telefono|default:"—" }}</td>
+                  <td>{{ item.correo|default:"—" }}</td>
+                  <td>
+                    {% for apartamento in row.apartamentos %}
+                      <div>{{ apartamento.torre.nombre_torre }} - {{ apartamento.numero_apartamento }}</div>
+                    {% empty %}
+                      <span class="muted">—</span>
+                    {% endfor %}
+                  </td>
+                {% else %}
+                  <td>{{ item.id_persona }}</td>
+                  <td>{{ item.tipo_documento.abreviatura|default:item.tipo_documento.nombre|default:item.tipo_documento }}</td>
+                  <td>{{ item.numero_documento }}</td>
+                  <td>{{ item.nombres }}</td>
+                  <td>{{ item.apellidos }}</td>
+                  <td>{{ item.telefono|default:"—" }}</td>
+                  <td>{{ item.correo|default:"—" }}</td>
+                  <td>{% if item.activo %}<span class="badge ok">Activo</span>{% else %}<span class="badge muted">Inactivo</span>{% endif %}</td>
+                  <td>
+                    {% if can_edit %}
+                      <div class="row-actions">
+                        <button type="button" class="textlink js-edit-persona" data-edit-url="{% url role_ns|add:':edit' 'personas' row.key %}?modal=1">Editar</button>
+                        <form class="inline" action="{% url role_ns|add:':toggle_estado' 'personas' row.key %}" method="post" onsubmit="return confirm('{% if item.activo %}¿Desactivar esta persona? Podrá reactivarse luego, pero quedará inactiva en el sistema.{% else %}¿Activar esta persona?{% endif %}');">
+                          {% csrf_token %}
+                          <button type="submit" class="{% if item.activo %}danger-link{% else %}textlink{% endif %}">{% if item.activo %}Desactivar{% else %}Activar{% endif %}</button>
+                        </form>
+                      </div>
+                    {% else %}
+                      <span class="muted">Consulta</span>
+                    {% endif %}
+                  </td>
+                {% endif %}
               </tr>
             {% endwith %}
           {% empty %}
-            <tr><td colspan="9" class="empty">No hay personas para mostrar</td></tr>
+            <tr><td colspan="{% if role == 'Vigilante' %}7{% else %}9{% endif %}" class="empty">No hay personas para mostrar</td></tr>
           {% endfor %}
         {% elif slug == 'apartamentos' %}
           {% for row in rows %}
@@ -417,10 +443,7 @@
                           <button type="submit" class="textlink">Salida</button>
                         </form>
                       {% else %}
-                        <form class="inline" action="{% url role_ns|add:':asignacion_reasignar' 'residentes_apartamentos' row.key %}" method="post" onsubmit="return confirm('¿Reasignar esta persona al apartamento? Se reactivará la asignación.');">
-                          {% csrf_token %}
-                          <button type="submit" class="textlink">Reasignar</button>
-                        </form>
+                        <button type="button" class="textlink js-open-asignacion-form" data-modal-title="Reasignar residente" data-modal-url="{% url role_ns|add:':asignacion_reasignar' 'residentes_apartamentos' row.key %}?modal=1">Reasignar</button>
                       {% endif %}
                     {% endif %}
                     {% if can_delete %}
@@ -497,49 +520,17 @@
               <tr>
                 <td>{{ item.tipo_servicio.nombre }}</td>
                 <td>{{ item.periodo }}</td>
-                <td>{{ item.valor }}</td>
-                {% if role == 'Administrador' and recibo_vista == 'revision' %}
-                  <td>{{ item.apartamento.torre.nombre_torre }} - {{ item.apartamento.numero_apartamento }}</td>
-                  <td>
-                    {% if item.comprobante %}
-                      <a class="textlink" href="{% url role_ns|add:':recibo_comprobante' item.pk %}" target="_blank" rel="noopener">Ver imagen</a>
-                    {% else %}<span class="muted">No disponible</span>{% endif %}
-                  </td>
-                  <td>
-                    <div class="row-actions">
-                      {% if item.comprobante %}
-                        <form class="inline" action="{% url role_ns|add:':recibo_revision' item.pk 'aprobar' %}" method="post" onsubmit="return confirm('¿Aprobar el comprobante y marcar el recibo como pagado?');">
-                          {% csrf_token %}<button type="submit" class="textlink">Aprobar</button>
-                        </form>
-                        <form class="inline" action="{% url role_ns|add:':recibo_revision' item.pk 'rechazar' %}" method="post" onsubmit="return confirm('¿Rechazar el comprobante? El residente podrá enviar otro.');">
-                          {% csrf_token %}<button type="submit" class="danger-link">No aprobar</button>
-                        </form>
-                      {% endif %}
-                    </div>
-                  </td>
-                {% elif role == 'Residente' %}
-                  <td>{{ item.fecha_vencimiento|date:"d/m/Y" }}</td>
-                  <td><span class="badge {% if item.estado_recibo.nombre == 'Pagado' %}ok{% elif item.estado_recibo.nombre == 'Pendiente por revisar' %}muted{% endif %}">{{ item.estado_recibo.nombre }}</span></td>
-                  <td>
-                    <div class="row-actions">
-                      {% if item.comprobante %}
-                        <a class="textlink" href="{% url role_ns|add:':recibo_comprobante' item.pk %}" target="_blank" rel="noopener">Ver comprobante</a>
-                      {% endif %}
-                      {% if item.estado_recibo.nombre == 'Pendiente' and not item.comprobante %}
-                        <button type="button" class="textlink js-open-recibo-comprobante" data-modal-title="Subir comprobante" data-modal-url="{% url role_ns|add:':recibo_comprobante_upload' item.pk %}">Subir comprobante</button>
-                      {% elif item.estado_recibo.nombre == 'Pendiente por revisar' %}
-                        <form class="inline" action="{% url role_ns|add:':recibo_cancelar_comprobante' item.pk %}" method="post" onsubmit="return confirm('¿Cancelar esta subida? Podrás enviar otra imagen después.');">
-                          {% csrf_token %}<button type="submit" class="danger-link">Cancelar subida</button>
-                        </form>
-                      {% endif %}
-                    </div>
-                  </td>
-                {% else %}
-                  <td>{{ item.apartamento.torre.nombre_torre }} - {{ item.apartamento.numero_apartamento }}</td>
-                  <td>{{ item.fecha_vencimiento|date:"d/m/Y" }}</td>
-                  <td><span class="badge {% if item.estado_recibo.nombre == 'Pagado' %}ok{% elif item.estado_recibo.nombre == 'Pendiente' %}muted{% endif %}">{{ item.estado_recibo.nombre }}</span></td>
-                  <td>
-                    <div class="row-actions">
+                <td>{{ item.fecha_emision|date:"d/m/Y" }}</td>
+                {% if role != 'Residente' %}<td>{{ item.apartamento.torre.nombre_torre }} - {{ item.apartamento.numero_apartamento }}</td>{% endif %}
+                <td><span class="badge {% if item.estado_recibo.nombre == 'Pagado' %}ok{% else %}muted{% endif %}">{{ item.estado_recibo.nombre }}</span></td>
+                <td>{% if item.fecha_pago %}{{ item.fecha_pago|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+                <td>
+                  <div class="row-actions">
+                    {% if role == 'Residente' and item.estado_recibo.nombre == 'Pendiente' %}
+                      <form class="inline" action="{% url role_ns|add:':recibo_pagar' item.pk %}" method="post" onsubmit="return confirm('¿Confirmas que ya pagaste este recibo?');">
+                        {% csrf_token %}<button type="submit" class="textlink">Marcar pagado</button>
+                      </form>
+                    {% else %}
                       {% if can_edit %}
                         <button type="button" class="textlink js-open-recibo-form" data-modal-title="Editar recibo" data-modal-url="{% url role_ns|add:':edit' 'recibos' row.key %}?modal=1">Editar</button>
                       {% endif %}
@@ -548,20 +539,70 @@
                           {% csrf_token %}<button type="submit" class="danger-link">Eliminar</button>
                         </form>
                       {% endif %}
-                    </div>
-                  </td>
-                {% endif %}
+                    {% endif %}
+                  </div>
+                </td>
               </tr>
             {% endwith %}
           {% empty %}
-            <tr><td colspan="{% if role == 'Residente' %}6{% elif role == 'Administrador' and recibo_vista == 'revision' %}6{% else %}7{% endif %}" class="empty">No hay recibos para mostrar</td></tr>
+            <tr><td colspan="{% if role == 'Residente' %}6{% else %}7{% endif %}" class="empty">No hay recibos para mostrar</td></tr>
           {% endfor %}
-        {% elif slug == 'reservas' and role != 'Vigilante' %}
+        {% elif slug == 'usuarios' %}
+          {% for row in rows %}
+            {% with item=row.item %}
+              <tr>
+                <td><strong>{{ item.username }}</strong></td>
+                <td>{{ item.persona.tipo_documento.abreviatura|default:item.persona.tipo_documento.nombre|default:"—" }}</td>
+                <td>{{ item.persona.numero_documento|default:"—" }}</td>
+                <td>{{ item.persona.nombres|default:"—" }}</td>
+                <td>{{ item.persona.apellidos|default:"—" }}</td>
+                <td>{{ item.persona.telefono|default:"—" }}</td>
+                <td>{{ item.persona.correo|default:"—" }}</td>
+                <td>{{ item.rol.nombre|default:"—" }}</td>
+                <td>
+                  {% if item.estado_usuario.nombre == 'Activo' %}
+                    <span class="badge ok">{{ item.estado_usuario.nombre }}</span>
+                  {% elif item.estado_usuario.nombre == 'Pendiente de validación' %}
+                    <span class="badge muted">{{ item.estado_usuario.nombre }}</span>
+                  {% else %}
+                    <span class="badge">{{ item.estado_usuario.nombre }}</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <div class="row-actions">
+                    {% if usuarios_vista == 'validar' and role == 'Administrador' %}
+                      <form class="inline" action="{% url role_ns|add:':usuario_validar' item.pk %}" method="post" onsubmit="return confirm('¿Validar y habilitar esta cuenta?');">
+                        {% csrf_token %}
+                        <button type="submit" class="textlink">Validar</button>
+                      </form>
+                      <form class="inline" action="{% url role_ns|add:':usuario_bloquear' item.pk %}" method="post" onsubmit="return confirm('¿Bloquear esta solicitud? Se eliminará la cuenta; la persona quedará conservada en el registro.');">
+                        {% csrf_token %}
+                        <button type="submit" class="danger-link">Bloquear</button>
+                      </form>
+                    {% else %}
+                      {% if can_edit %}
+                        <button type="button" class="textlink js-open-usuario-form" data-modal-title="Editar usuario" data-modal-url="{% url role_ns|add:':edit' slug row.key %}?modal=1">Editar</button>
+                      {% endif %}
+                      {% if can_delete %}
+                        <form class="inline" action="{% url role_ns|add:':delete' slug row.key %}" method="post" onsubmit="return confirm('¿Eliminar esta cuenta? Esta acción no se puede deshacer.');">
+                          {% csrf_token %}
+                          <button type="submit" class="danger-link">Eliminar</button>
+                        </form>
+                      {% endif %}
+                    {% endif %}
+                  </div>
+                </td>
+              </tr>
+            {% endwith %}
+          {% empty %}
+            <tr><td colspan="10" class="empty">{% if usuarios_vista == 'validar' %}No hay cuentas pendientes de validación.{% else %}No hay usuarios para mostrar.{% endif %}</td></tr>
+          {% endfor %}
+        {% elif slug == 'reservas' %}
           {% for row in rows %}
             {% with item=row.item %}
               <tr>
                 <td>{{ item.zona.nombre }}</td>
-                {% if role == 'Administrador' %}
+                {% if role == 'Administrador' or role == 'Vigilante' %}
                   <td>{{ item.apartamento.torre.nombre_torre }} - {{ item.apartamento.numero_apartamento }}</td>
                 {% endif %}
                 <td>{{ item.fecha_reserva|date:"d/m/Y" }}</td>
@@ -576,31 +617,33 @@
                     <span class="badge">{{ item.estado_reserva.nombre }}</span>
                   {% endif %}
                 </td>
-                <td>
-                  <div class="row-actions">
-                    {% if role == 'Administrador' and item.estado_reserva.nombre == 'Pendiente' %}
-                      <form class="inline" action="{% url role_ns|add:':reserva_aprobar' 'reservas' row.key %}" method="post" onsubmit="return confirm('¿Aprobar esta reserva?');">
-                        {% csrf_token %}
-                        <button type="submit" class="textlink">Aprobar</button>
-                      </form>
-                    {% endif %}
-                    {% if item.estado_reserva.nombre == 'Pendiente' or item.estado_reserva.nombre == 'Aprobada' %}
-                      <form class="inline" action="{% url role_ns|add:':reserva_cancelar' 'reservas' row.key %}" method="post" onsubmit="return confirm('¿Cancelar esta reserva?');">
-                        {% csrf_token %}
-                        <button type="submit" class="danger-link">Cancelar</button>
-                      </form>
-                    {% endif %}
-                    {% if can_edit %}
-                      <button type="button" class="textlink js-open-reserva-form" data-modal-title="Editar reserva" data-modal-url="{% url role_ns|add:':edit' 'reservas' row.key %}?modal=1">Editar</button>
-                    {% endif %}
-                    {% if role == 'Administrador' and can_delete %}
-                      <form class="inline" action="{% url role_ns|add:':delete' 'reservas' row.key %}" method="post" onsubmit="return confirm('¿Eliminar esta reserva? Esta acción no se puede deshacer.');">
-                        {% csrf_token %}
-                        <button type="submit" class="danger-link">Eliminar</button>
-                      </form>
-                    {% endif %}
-                  </div>
-                </td>
+                {% if role != 'Vigilante' %}
+                  <td>
+                    <div class="row-actions">
+                      {% if role == 'Administrador' and item.estado_reserva.nombre == 'Pendiente' %}
+                        <form class="inline" action="{% url role_ns|add:':reserva_aprobar' 'reservas' row.key %}" method="post" onsubmit="return confirm('¿Aprobar esta reserva?');">
+                          {% csrf_token %}
+                          <button type="submit" class="textlink">Aprobar</button>
+                        </form>
+                      {% endif %}
+                      {% if item.estado_reserva.nombre == 'Pendiente' or item.estado_reserva.nombre == 'Aprobada' %}
+                        <form class="inline" action="{% url role_ns|add:':reserva_cancelar' 'reservas' row.key %}" method="post" onsubmit="return confirm('¿Cancelar esta reserva?');">
+                          {% csrf_token %}
+                          <button type="submit" class="danger-link">Cancelar</button>
+                        </form>
+                      {% endif %}
+                      {% if can_edit %}
+                        <button type="button" class="textlink js-open-reserva-form" data-modal-title="Editar reserva" data-modal-url="{% url role_ns|add:':edit' 'reservas' row.key %}?modal=1">Editar</button>
+                      {% endif %}
+                      {% if role == 'Administrador' and can_delete %}
+                        <form class="inline" action="{% url role_ns|add:':delete' 'reservas' row.key %}" method="post" onsubmit="return confirm('¿Eliminar esta reserva? Esta acción no se puede deshacer.');">
+                          {% csrf_token %}
+                          <button type="submit" class="danger-link">Eliminar</button>
+                        </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                {% endif %}
               </tr>
             {% endwith %}
           {% empty %}
@@ -678,6 +721,7 @@
                   {% if row.links %}<div class="related-links">{% for link in row.links %}<a href="{{ link.url }}">{{ link.label }} ↗</a>{% endfor %}</div>{% endif %}
                 </td>
                 <td>
+                  <div class="row-actions">
                   {% if slug == 'torres' and can_edit %}
                     <button type="button" class="textlink js-open-torre-modal" data-modal-title="Editar torre" data-modal-url="{% url role_ns|add:':edit' slug row.key %}?modal=1">Editar</button>
                   {% elif slug == 'usuarios' and can_edit %}
@@ -687,6 +731,7 @@
                   {% endif %}
                   {% if can_delete %}<form class="inline" action="{% url role_ns|add:':delete' slug row.key %}" method="post" onsubmit="return confirm('{% if slug == 'torres' %}¿Eliminar esta torre? Esta acción no se puede deshacer.{% else %}¿Eliminar este registro?{% endif %}');">{% csrf_token %}<button class="danger-link">Eliminar</button></form>{% endif %}
                   {% if not can_edit and not can_delete %}<span class="muted">Consulta</span>{% endif %}
+                  </div>
                 </td>
               </tr>
             {% endwith %}
@@ -697,7 +742,7 @@
       </tbody>
     </table>
   </div>
-  <p class="muted small">{% if slug == "residentes" %}Se muestran hasta 100 personas distintas con sus vínculos (apartamento_persona).{% elif slug == "personas" %}Se muestran hasta 100 personas. Las personas no se eliminan: usa "Editar" para activar o desactivar y conservar el historial.{% elif slug == "apartamentos" %}Se muestran hasta 100 apartamentos. El estado indica si el apartamento tiene asignación vigente (Asignado/No asignado).{% elif slug == "residentes_apartamentos" %}Se muestran hasta 100 asignaciones. Usa "Salida" para registrar la desvinculación (sin eliminar) y "Reasignar" para reactivar una asignación con salida.{% elif slug == "paquetes" %}Se muestran hasta 100 paquetes. Puedes filtrar por estado, torre y rango de fecha de recepción.{% elif slug == "visitas" %}Se muestran hasta 100 visitas. Los residentes autorizan visitas pendientes; administrador y vigilante finalizan las autorizadas.{% else %}Se muestran hasta 100 registros. Utiliza los filtros para acotar la búsqueda.{% endif %}</p>
+  <p class="muted small">{% if slug == "residentes" %}Se muestran hasta 100 personas distintas con sus vínculos (apartamento_persona).{% elif slug == "personas" and role == 'Vigilante' %}Consulta básica de personas, contacto y apartamentos con vínculo vigente.{% elif slug == "personas" %}Se muestran hasta 100 personas. Las personas no se eliminan: usa "Editar" para activar o desactivar y conservar el historial.{% elif slug == "apartamentos" %}Se muestran hasta 100 apartamentos. El estado indica si el apartamento tiene asignación vigente (Asignado/No asignado).{% elif slug == "residentes_apartamentos" %}Se muestran hasta 100 asignaciones. Usa "Salida" para registrar la desvinculación (sin eliminar) y "Reasignar" para reactivar una asignación con salida.{% elif slug == "paquetes" %}Se muestran hasta 100 paquetes. Puedes filtrar por estado, torre y rango de fecha de recepción.{% elif slug == "visitas" %}Se muestran hasta 100 visitas. Los residentes autorizan visitas pendientes; administrador y vigilante finalizan las autorizadas.{% elif slug == "reservas" and role == 'Vigilante' %}Consulta de reservas. No están disponibles las acciones de modificación o eliminación.{% else %}Se muestran hasta 100 registros. Utiliza los filtros para acotar la búsqueda.{% endif %}</p>
 </div>
 
 {% if slug == 'residentes' and role == 'Residente' %}
@@ -709,7 +754,7 @@
 {% endif %}
 
 {% if slug == 'recibos' %}
-<dialog id="recibo-form-modal" class="modal-dialog">
+<dialog id="recibo-form-modal" class="modal-dialog modal-dialog--wide">
   <div class="modal-card">
     <div class="modal-header">
       <h2 id="recibo-form-title">Registrar recibo</h2>
@@ -718,30 +763,18 @@
     <div id="recibo-form-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-{% if role == 'Residente' %}
-<dialog id="recibo-comprobante-modal" class="modal-dialog">
+{% if role != 'Residente' %}
+<dialog id="recibo-masivo-modal" class="modal-dialog modal-dialog--wide">
   <div class="modal-card">
     <div class="modal-header">
-      <h2 id="recibo-comprobante-title">Subir comprobante</h2>
-      <button type="button" class="secondary" id="recibo-comprobante-close">Cerrar</button>
+      <h2 id="recibo-masivo-title">Registro masivo de recibos</h2>
+      <button type="button" class="secondary" id="recibo-masivo-close">Cerrar</button>
     </div>
-    <div id="recibo-comprobante-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
+    <div id="recibo-masivo-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
 {% endif %}
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(760px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-  .receipt-tabs{display:flex;gap:8px;margin-bottom:16px}
-  .receipt-tabs .active{font-weight:700;outline:2px solid currentColor}
-</style>
+
 <script>
 (function(){
   function setup(dialogId, bodyId, titleId, closeId, selector, fallbackTitle){
@@ -787,48 +820,37 @@
     });
   }
   setup('recibo-form-modal','recibo-form-body','recibo-form-title','recibo-form-close','.js-open-recibo-form','Recibo');
-  setup('recibo-comprobante-modal','recibo-comprobante-body','recibo-comprobante-title','recibo-comprobante-close','.js-open-recibo-comprobante','Subir comprobante');
+  setup('recibo-masivo-modal','recibo-masivo-body','recibo-masivo-title','recibo-masivo-close','.js-open-recibos-masivos','Registro masivo de recibos');
 })();
 </script>
 {% endif %}
 
-{% if slug == 'personas' %}
+{% if slug == 'personas' and role != 'Vigilante' %}
 <dialog id="persona-edit-modal" class="modal-dialog">
   <div class="modal-card">
     <div class="modal-header">
-      <h2>Editar persona</h2>
+      <h2 id="persona-modal-title">Persona</h2>
       <button type="button" class="secondary" id="persona-modal-close" aria-label="Cerrar">Cerrar</button>
     </div>
     <div id="persona-modal-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(720px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.85em}
-  .badge.ok{background:#dcfce7;color:#166534}
-  .badge.muted{background:#e5e7eb;color:#374151}
-  .row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .row-actions form.inline{margin:0}
-</style>
+
 <script>
 (function(){
   const modal=document.getElementById('persona-edit-modal');
   const body=document.getElementById('persona-modal-body');
-  const closeBtn=document.getElementById('persona-modal-close');
   if(!modal||!body) return;
   function closeModal(){ if(modal.open) modal.close(); }
-  if(closeBtn) closeBtn.addEventListener('click', closeModal);
-  modal.addEventListener('click', function(e){ if(e.target===modal) closeModal(); });
+  modal.addEventListener('click', function(e){
+    if(
+      e.target===modal
+      || (e.target instanceof Element && e.target.closest('#persona-modal-close, .js-modal-cancel'))
+    ) closeModal();
+  });
 
-  async function loadForm(url){
+  async function loadForm(url, title){
+    document.getElementById('persona-modal-title').textContent=title || 'Persona';
     body.innerHTML='<p class="muted">Cargando formulario…</p>';
     modal.showModal();
     const resp=await fetch(url, {headers:{'X-Requested-With':'XMLHttpRequest'}});
@@ -858,8 +880,10 @@
       bindForm(body.querySelector('form'));
     });
   }
-  document.querySelectorAll('.js-edit-persona').forEach(function(btn){
-    btn.addEventListener('click', function(){ loadForm(btn.dataset.editUrl); });
+  document.querySelectorAll('.js-edit-persona, .js-open-persona-form').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      loadForm(btn.dataset.editUrl || btn.dataset.modalUrl, btn.dataset.modalTitle || 'Editar persona');
+    });
   });
 })();
 </script>
@@ -875,17 +899,7 @@
     <div id="torre-modal-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(720px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-</style>
+
 <script>
 (function(){
   const modal=document.getElementById('torre-modal');
@@ -895,7 +909,9 @@
   if(!modal||!body) return;
   function closeModal(){ if(modal.open) modal.close(); }
   if(closeBtn) closeBtn.addEventListener('click', closeModal);
-  modal.addEventListener('click', function(e){ if(e.target===modal) closeModal(); });
+  modal.addEventListener('click', function(e){
+    if(e.target===modal || (e.target instanceof Element && e.target.closest('.js-modal-cancel'))) closeModal();
+  });
 
   async function loadForm(url, title){
     if(titleEl) titleEl.textContent = title || 'Torre';
@@ -938,7 +954,7 @@
 
 {% if slug == 'apartamentos' %}
 <dialog id="apartamento-ver-modal" class="modal-dialog">
-  <div class="modal-card" style="max-width:min(900px,96vw)">
+  <div class="modal-card modal-card--large">
     <div class="modal-header">
       <h2>Información del apartamento</h2>
       <button type="button" class="secondary" id="apartamento-ver-close" aria-label="Cerrar">Cerrar</button>
@@ -946,6 +962,7 @@
     <div id="apartamento-ver-body" class="modal-body"><p class="muted">Cargando información…</p></div>
   </div>
 </dialog>
+{% if can_create or can_edit %}
 <dialog id="apartamento-form-modal" class="modal-dialog">
   <div class="modal-card">
     <div class="modal-header">
@@ -955,22 +972,8 @@
     <div id="apartamento-form-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(720px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-  .row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .row-actions form.inline{margin:0}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.85em}
-  .badge.ok{background:#dcfce7;color:#166534}
-  .badge.muted{background:#e5e7eb;color:#374151}
-</style>
+{% endif %}
+
 <script>
 (function(){
   function setupModal(modalId, bodyId, closeId, titleId){
@@ -1034,22 +1037,7 @@
     <div id="asignacion-form-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(720px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-  .row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .row-actions form.inline{margin:0}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.85em}
-  .badge.ok{background:#dcfce7;color:#166534}
-  .badge.muted{background:#e5e7eb;color:#374151}
-</style>
+
 <script>
 (function(){
   const modal=document.getElementById('asignacion-form-modal');
@@ -1111,24 +1099,7 @@
     <div id="paquete-entregar-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(720px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-  .filters .date-filter{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:#475569}
-  .filters .date-filter input{min-width:160px}
-  .row-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-  .row-actions form.inline{margin:0}
-  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.85em}
-  .badge.ok{background:#dcfce7;color:#166534}
-  .badge.muted{background:#e5e7eb;color:#374151}
-</style>
+
 <script>
 (function(){
   function setup(modalId, bodyId, titleId, closeId){
@@ -1180,7 +1151,8 @@
 {% endif %}
 
 {% if slug == 'zonas' %}
-<dialog id="zona-form-modal" class="modal-dialog">
+{% if can_create or can_edit %}
+<dialog id="zona-form-modal" class="modal-dialog modal-dialog--wide">
   <div class="modal-card">
     <div class="modal-header">
       <h2 id="zona-form-title">Registrar zona común</h2>
@@ -1189,17 +1161,8 @@
     <div id="zona-form-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(760px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-</style>
+{% endif %}
+
 <script>
 (function(){
   const modal=document.getElementById('zona-form-modal');
@@ -1248,7 +1211,7 @@
 {% endif %}
 
 {% if slug == 'visitas' %}
-<dialog id="visita-form-modal" class="modal-dialog">
+<dialog id="visita-form-modal" class="modal-dialog modal-dialog--wide">
   <div class="modal-card">
     <div class="modal-header">
       <h2 id="visita-form-title">Registrar visita</h2>
@@ -1257,17 +1220,7 @@
     <div id="visita-form-body" class="modal-body"><p class="muted">Cargando formulario…</p></div>
   </div>
 </dialog>
-<style>
-  .modal-dialog{border:none;padding:0;background:transparent;max-width:min(760px,96vw);width:calc(100% - 2rem);margin:auto;inset:0;max-height:calc(100vh - 2rem)}
-  .modal-dialog::backdrop{background:rgba(15,23,42,.45)}
-  .modal-card{background:#fff;border-radius:16px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2);max-height:calc(100vh - 2rem);overflow:auto}
-  .modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-  .modal-header h2{margin:0;font-size:1.2rem}
-  .modal-body .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .modal-body .field label{display:block;font-weight:600;margin-bottom:4px}
-  .modal-body .field input,.modal-body .field select,.modal-body .field textarea{width:100%}
-  .modal-body .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-</style>
+
 <script>
 (function(){
   const modal=document.getElementById('visita-form-modal');

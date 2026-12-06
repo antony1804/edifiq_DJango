@@ -1,0 +1,21 @@
+<form method="post" action="{% url role_ns|add:':asignacion_reasignar' 'residentes_apartamentos' asignacion_key %}?modal=1" class="asignacion-form">
+  {% csrf_token %}
+  <input type="hidden" name="modal" value="1">
+  <p><strong>Residente:</strong> {{ persona.nombres }} {{ persona.apellidos }} · {{ persona.numero_documento }}</p>
+  <p class="muted small">Selecciona el apartamento, tipo de residente y nueva fecha de ingreso.</p>
+  {% if form.non_field_errors %}<div class="notice">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="field">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="actions">
+    <button class="primary" type="submit">Guardar reasignación</button>
+    <button class="secondary js-modal-cancel" type="button">Cancelar</button>
+  </div>
+</form>

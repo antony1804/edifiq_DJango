@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="eyebrow">Cuenta</div>
+<h1>Mi perfil</h1>
+<p class="muted">
+  {% if force_password_change %}
+    Debes cambiar tu contraseña temporal para continuar usando EDIFIQ.
+  {% else %}
+    Consulta y actualiza tu información personal.
+  {% endif %}
+</p>
+
+<div class="panel profile-panel">
+  <form method="post" action="{% url 'perfil' %}">
+    {% csrf_token %}
+
+    <h2>Información personal</h2>
+    <p class="muted">El nombre de usuario no se puede modificar.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="profile-username">Nombre de usuario</label>
+        <input id="profile-username" class="field-input" value="{{ usuario.username }}" readonly>
+      </div>
+      {% for field in personal_fields %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+          {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <h2>Seguridad</h2>
+    <p class="muted">
+      {% if force_password_change %}
+        Ingresa la contraseña temporal como contraseña actual y establece una nueva contraseña.
+      {% else %}
+        Confirma tu contraseña actual para guardar cualquier cambio. Deja los campos de nueva contraseña vacíos si no deseas cambiarla.
+      {% endif %}
+    </p>
+    <div class="form-grid">
+      {% for field in security_fields %}
+        <div class="field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="actions">
+      <button class="primary" type="submit">Guardar cambios</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

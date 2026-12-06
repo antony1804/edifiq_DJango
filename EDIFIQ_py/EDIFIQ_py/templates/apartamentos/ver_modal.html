@@ -1,4 +1,4 @@
-﻿<div class="apartamento-ver">
+<div class="apartamento-ver">
   <div class="detail-grid">
     <div><strong>Torre:</strong> {{ apartamento.torre.nombre_torre|default:apartamento.torre }}</div>
     <div><strong>Número de apartamento:</strong> {{ apartamento.numero_apartamento }}</div>
@@ -51,11 +51,8 @@
     <p class="muted">No hay familiares registrados/vinculados actualmente en este apartamento.</p>
   {% endif %}
 
-  <div class="actions" style="margin-top:12px;justify-content:flex-end;display:flex;gap:8px;">
+  <div class="actions apartamento-ver-actions">
     <button type="button" class="secondary" onclick="document.getElementById('apartamento-ver-modal') && document.getElementById('apartamento-ver-modal').close()">Cerrar</button>
   </div>
 </div>
-<style>
-  .apartamento-ver .detail-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 12px;margin-bottom:12px}
-  .apartamento-ver h3{margin:14px 0 8px}
-</style>
+
