@@ -7,7 +7,7 @@ from zipfile import BadZipFile
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Q
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
@@ -17,12 +17,10 @@ from xml.etree.ElementTree import ParseError
 from apps.core.formularios.validacion import validar_nombre_persona
 from apps.core.models import TipoDocumento, TipoResidente
 from apps.personas.models import Persona
-from apps.residentes.models import Apartamento, ApartamentoPersona, Torre
+from apps.residentes.models import Apartamento, ApartamentoPersona
 
 MAX_FILAS = 5000
 MAX_ERRORES = 100
-MAX_PISOS = 70
-
 COLUMNAS_PERSONAS = (
     'tipo_documento',
     'numero_documento',
@@ -35,17 +33,7 @@ COLUMNAS_PERSONAS = (
     'tipo_residente',
     'fecha_ingreso',
 )
-COLUMNAS_APARTAMENTOS = (
-    'torre',
-    'numero_apartamento',
-    'piso',
-    'activo',
-)
-
-COLUMNAS_REQUERIDAS = {
-    'personas': ('tipo_documento', 'numero_documento', 'nombres', 'apellidos'),
-    'apartamentos': ('torre', 'numero_apartamento', 'piso'),
-}
+COLUMNAS_REQUERIDAS = ('tipo_documento', 'numero_documento', 'nombres', 'apellidos')
 
 ALIAS_COLUMNAS = {
     'tipo_documento': {'tipo_documento', 'tipo_de_documento'},
@@ -62,34 +50,19 @@ class ErrorImportacion(ValueError):
         super().__init__('El archivo contiene errores y no se importó ningún registro.')
 
 
-def crear_plantilla(tipo):
-    if tipo == 'personas':
-        columnas = COLUMNAS_PERSONAS
-        instrucciones = [
-            'Columnas requeridas: tipo_documento, numero_documento, nombres, apellidos.',
-            'telefono y correo son opcionales.',
-            'Para asignar la persona, completa torre, numero_apartamento, tipo_residente y fecha_ingreso.',
-            'Si completas una columna de asignación, debes completar las cuatro.',
-            'tipo_documento acepta la abreviatura o el nombre del catálogo (por ejemplo: CC).',
-            'numero_documento debe contener solo dígitos; configura esa columna como Texto para conservar ceros iniciales.',
-            'El tipo_residente debe existir en el catálogo, por ejemplo Propietario, Arrendatario o Familiar.',
-            'fecha_ingreso acepta una fecha de Excel o el formato AAAA-MM-DD.',
-            'Las personas duplicadas por tipo y número de documento actualizan sus datos.',
-        ]
-        filename = 'plantilla_personas_edifiq.xlsx'
-    elif tipo == 'apartamentos':
-        columnas = COLUMNAS_APARTAMENTOS
-        instrucciones = [
-            'Columnas requeridas: torre, numero_apartamento, piso.',
-            'La torre debe existir previamente en EDIFIQ.',
-            'El apartamento duplicado dentro de una torre actualiza su piso.',
-            'activo es opcional; acepta Sí/No, Si/No, 1/0 o Verdadero/Falso.',
-            'El piso debe estar entre 1 y el máximo de pisos ya registrado para la torre (máximo 70).',
-        ]
-        filename = 'plantilla_apartamentos_edifiq.xlsx'
-    else:
-        raise ValueError(f'Tipo de plantilla no reconocido: {tipo}')
-
+def crear_plantilla():
+    columnas = COLUMNAS_PERSONAS
+    instrucciones = [
+        'Columnas requeridas: tipo_documento, numero_documento, nombres, apellidos.',
+        'telefono y correo son opcionales.',
+        'Para asignar la persona, completa torre, numero_apartamento, tipo_residente y fecha_ingreso.',
+        'Si completas una columna de asignación, debes completar las cuatro.',
+        'tipo_documento acepta la abreviatura o el nombre del catálogo (por ejemplo: CC).',
+        'numero_documento debe contener solo dígitos; configura esa columna como Texto para conservar ceros iniciales.',
+        'El tipo_residente debe existir en el catálogo, por ejemplo Propietario, Arrendatario o Familiar.',
+        'fecha_ingreso acepta una fecha de Excel o el formato AAAA-MM-DD.',
+        'Las personas duplicadas por tipo y número de documento actualizan sus datos.',
+    ]
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = 'Datos'
@@ -119,11 +92,11 @@ def crear_plantilla(tipo):
     workbook.save(output)
     workbook.close()
     output.seek(0)
-    return filename, output.getvalue()
+    return 'plantilla_personas_edifiq.xlsx', output.getvalue()
 
 
 def importar_personas(archivo):
-    filas, errores = _leer_filas(archivo, 'personas')
+    filas, errores = _leer_filas(archivo)
     personas = []
     for numero_fila, fila in filas:
         persona, errores_fila = _validar_fila_persona(numero_fila, fila)
@@ -198,50 +171,7 @@ def importar_personas(archivo):
     return resultado
 
 
-def importar_apartamentos(archivo):
-    filas, errores = _leer_filas(archivo, 'apartamentos')
-    apartamentos = []
-    for numero_fila, fila in filas:
-        apartamento, errores_fila = _validar_fila_apartamento(numero_fila, fila)
-        errores.extend(errores_fila)
-        if apartamento is not None:
-            apartamentos.append(apartamento)
-
-    _lanzar_errores_si_hay(errores)
-    if not apartamentos:
-        raise ErrorImportacion(['El archivo no contiene registros para importar.'])
-
-    resultado = {
-        'filas': len(apartamentos),
-        'apartamentos_creados': 0,
-        'apartamentos_actualizados': 0,
-    }
-    with transaction.atomic():
-        for datos in apartamentos:
-            apartamento = Apartamento.objects.select_for_update().filter(
-                torre=datos['torre'],
-                numero_apartamento=datos['numero_apartamento'],
-            ).first()
-            if apartamento:
-                apartamento.piso = datos['piso']
-                update_fields = ['piso', 'fecha_actualizacion']
-                if datos['activo'] is not None:
-                    apartamento.activo = datos['activo']
-                    update_fields.append('activo')
-                apartamento.save(update_fields=update_fields)
-                resultado['apartamentos_actualizados'] += 1
-            else:
-                Apartamento.objects.create(
-                    torre=datos['torre'],
-                    numero_apartamento=datos['numero_apartamento'],
-                    piso=datos['piso'],
-                    activo=datos['activo'] if datos['activo'] is not None else True,
-                )
-                resultado['apartamentos_creados'] += 1
-    return resultado
-
-
-def _leer_filas(archivo, tipo):
+def _leer_filas(archivo):
     try:
         workbook = load_workbook(archivo, read_only=True, data_only=True)
     except (BadZipFile, InvalidFileException, OSError, ParseError, ValueError):
@@ -277,10 +207,7 @@ def _leer_filas(archivo, tipo):
                 'Hay columnas repetidas: ' + ', '.join(sorted(duplicate_headers)) + '.'
             ])
 
-        missing = [
-            column for column in COLUMNAS_REQUERIDAS[tipo]
-            if column not in mapped_headers
-        ]
+        missing = [column for column in COLUMNAS_REQUERIDAS if column not in mapped_headers]
         if missing:
             raise ErrorImportacion([
                 'Faltan columnas requeridas: ' + ', '.join(missing) + '.'
@@ -403,44 +330,6 @@ def _validar_fila_persona(numero_fila, fila):
     }, []
 
 
-def _validar_fila_apartamento(numero_fila, fila):
-    errores = []
-    torre_texto = _valor_texto(fila.get('torre'))
-    torre = Torre.objects.filter(nombre_torre__iexact=torre_texto).first() if torre_texto else None
-    if torre is None:
-        errores.append(f'Fila {numero_fila}: torre no existe en EDIFIQ.')
-
-    numero_apartamento = _valor_texto(fila.get('numero_apartamento'))
-    if not numero_apartamento:
-        errores.append(f'Fila {numero_fila}: numero_apartamento es obligatorio.')
-    elif len(numero_apartamento) > 10:
-        errores.append(f'Fila {numero_fila}: numero_apartamento admite máximo 10 caracteres.')
-
-    piso = _leer_entero(fila.get('piso'))
-    if piso is None or not 1 <= piso <= MAX_PISOS:
-        errores.append(f'Fila {numero_fila}: piso debe ser un entero entre 1 y {MAX_PISOS}.')
-    elif torre:
-        piso_maximo = Apartamento.objects.filter(torre=torre).aggregate(
-            maximo=Max('piso'),
-        )['maximo'] or 1
-        piso_maximo = min(piso_maximo, MAX_PISOS)
-        if piso > piso_maximo:
-            errores.append(
-                f'Fila {numero_fila}: piso supera el máximo registrado para esta torre '
-                f'({piso_maximo}).'
-            )
-
-    activo = _leer_booleano(fila.get('activo'), numero_fila, errores)
-    if errores:
-        return None, errores
-    return {
-        'torre': torre,
-        'numero_apartamento': numero_apartamento,
-        'piso': piso,
-        'activo': activo,
-    }, []
-
-
 def _validar_nombre(value, columna, maximo, numero_fila, errores):
     nombre = unicodedata.normalize('NFC', _valor_texto(value))
     if len(nombre) < 2:
@@ -469,33 +358,6 @@ def _leer_fecha(value):
             return datetime.strptime(texto, formato).date()
         except ValueError:
             continue
-    return None
-
-
-def _leer_entero(value):
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int):
-        return value
-    if isinstance(value, float) and value.is_integer():
-        return int(value)
-    texto = _valor_texto(value)
-    return int(texto) if re.fullmatch(r'[0-9]+', texto) else None
-
-
-def _leer_booleano(value, numero_fila, errores):
-    if value is None or _valor_texto(value) == '':
-        return None
-    if isinstance(value, bool):
-        return value
-    texto = _valor_texto(value).casefold()
-    if texto in ('1', 'si', 'sí', 'true', 'verdadero', 'activo'):
-        return True
-    if texto in ('0', 'no', 'false', 'falso', 'inactivo'):
-        return False
-    errores.append(
-        f'Fila {numero_fila}: activo acepta Sí/No, 1/0 o Verdadero/Falso.'
-    )
     return None
 
 

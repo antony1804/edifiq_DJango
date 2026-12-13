@@ -1,6 +1,7 @@
 from datetime import date
 from unittest.mock import patch
 from django.conf import settings
+from django.http import HttpResponse
 from django.test import TestCase
 from django.utils import timezone
 from apps.core.models import EstadoRecibo, EstadoUsuario, Rol, TipoDocumento, TipoResidente, TipoServicio, Usuario
@@ -264,3 +265,67 @@ class RecibosWorkflowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([row['item'].pk for row in response.context['rows']], [recibo_esperado.pk])
         self.assertNotIn(otro_recibo.pk, [row['item'].pk for row in response.context['rows']])
+
+    def test_filtros_de_mes_y_anio_se_aplican_al_listado_y_al_pdf(self):
+        recibo_noviembre = self.crear_recibo()
+        recibo_diciembre = Recibo.objects.create(
+            tipo_servicio=self.servicio,
+            periodo='2026-12',
+            fecha_emision=date(2026, 12, 1),
+            estado_recibo=self.estado_pagado,
+            apartamento=self.apartamento,
+        )
+        recibo_anio_anterior = Recibo.objects.create(
+            tipo_servicio=self.servicio,
+            periodo='2025-11',
+            fecha_emision=date(2025, 11, 1),
+            estado_recibo=self.estado_pendiente,
+            apartamento=self.apartamento,
+        )
+        filtros = {
+            'recibo_mes': '11',
+            'recibo_anio': '2026',
+            'recibo_estado': 'Pendiente',
+        }
+        self.login_schema_user(self.admin)
+
+        listado = self.client.get('/administrador/modulo/recibos/', filtros)
+
+        self.assertEqual(listado.status_code, 200)
+        self.assertEqual(
+            [row['item'].pk for row in listado.context['rows']],
+            [recibo_noviembre.pk],
+        )
+        self.assertContains(listado, 'name="recibo_mes"')
+        self.assertContains(listado, 'name="recibo_anio"')
+
+        with patch(
+            'apps.core.vistas.reportes.generar_reporte_pdf',
+            return_value=HttpResponse(b'%PDF-test', content_type='application/pdf'),
+        ) as generar_pdf:
+            response = self.client.get(
+                '/administrador/modulo/recibos/reporte.pdf',
+                filtros,
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            [obj.pk for obj in generar_pdf.call_args.args[3]],
+            [recibo_noviembre.pk],
+        )
+        self.assertEqual(
+            generar_pdf.call_args.kwargs['filtros'],
+            [
+                ('Estado del recibo', 'Pendiente'),
+                ('Mes de emisión', 'Noviembre'),
+                ('Año de emisión', '2026'),
+            ],
+        )
+        self.assertNotIn(
+            recibo_diciembre.pk,
+            [obj.pk for obj in generar_pdf.call_args.args[3]],
+        )
+        self.assertNotIn(
+            recibo_anio_anterior.pk,
+            [obj.pk for obj in generar_pdf.call_args.args[3]],
+        )

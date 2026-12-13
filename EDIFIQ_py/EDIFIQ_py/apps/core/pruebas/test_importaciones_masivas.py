@@ -4,11 +4,9 @@ from io import BytesIO
 from django.core.files.uploadedfile import SimpleUploadedFile
 from openpyxl import Workbook, load_workbook
 
-from apps.core.models import Rol, Usuario
 from apps.core.pruebas.base import BasePruebasResidenciales
-from apps.core.seguridad.autenticacion_esquema import set_schema_password
 from apps.personas.models import Persona
-from apps.residentes.models import Apartamento, ApartamentoPersona
+from apps.residentes.models import ApartamentoPersona
 
 
 class ImportacionesMasivasTests(BasePruebasResidenciales):
@@ -103,56 +101,13 @@ class ImportacionesMasivasTests(BasePruebasResidenciales):
         self.assertContains(response, 'Personas creadas')
         self.assertContains(response, 'Asignaciones creadas')
 
-    def test_importa_apartamentos_y_no_guarda_filas_si_una_es_invalida(self):
+    def test_carga_masiva_de_apartamentos_fue_retirada(self):
         self.login_schema_user(self.admin_user)
-        encabezados = ('torre', 'numero_apartamento', 'piso', 'activo')
-        archivo_valido = self.crear_archivo_excel(
-            encabezados,
-            (
-                ('Torre pruebas', '101', 1, 'Sí'),
-                ('Torre pruebas', '103', 1, 'Sí'),
-            ),
-        )
-        response = self.client.post(
-            '/administrador/modulo/apartamentos/carga-masiva/',
-            {'archivo': archivo_valido},
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Apartamentos creados')
-        self.assertTrue(Apartamento.objects.filter(
-            torre=self.a1.torre,
-            numero_apartamento='103',
-        ).exists())
+        listado = self.client.get('/administrador/modulo/apartamentos/')
+        self.assertEqual(listado.status_code, 200)
+        self.assertNotContains(listado, 'carga_masiva_apartamentos')
 
-        archivo_invalido = self.crear_archivo_excel(
-            encabezados,
-            (
-                ('Torre pruebas', '104', 1, 'Sí'),
-                ('Torre pruebas', '105', 2, 'Sí'),
-            ),
-        )
-        response = self.client.post(
-            '/administrador/modulo/apartamentos/carga-masiva/',
-            {'archivo': archivo_invalido},
-        )
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, 'No se importaron los registros', status_code=400)
-        self.assertFalse(Apartamento.objects.filter(
-            torre=self.a1.torre,
-            numero_apartamento='104',
-        ).exists())
-
-    def test_usuario_vigilante_no_puede_usar_cargas_masivas(self):
-        rol_vigilante = Rol.objects.create(nombre='Vigilante')
-        vigilante = Usuario.objects.create(
-            username='vigilante_test',
-            password=set_schema_password('prueba-segura-123'),
-            estado_usuario=self.estado_activo,
-            persona=self.familiar,
-            rol=rol_vigilante,
-        )
-        self.login_schema_user(vigilante)
-
-        response = self.client.get('/administrador/modulo/apartamentos/carga-masiva/')
-
-        self.assertEqual(response.status_code, 403)
+        carga = self.client.get('/administrador/modulo/apartamentos/carga-masiva/')
+        plantilla = self.client.get('/administrador/modulo/apartamentos/plantilla.xlsx')
+        self.assertEqual(carga.status_code, 404)
+        self.assertEqual(plantilla.status_code, 404)

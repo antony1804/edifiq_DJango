@@ -85,6 +85,8 @@ def apply_recibo_filters(request, queryset, role_name):
     service = request.GET.get('recibo_servicio', '').strip()
     status = request.GET.get('recibo_estado', '').strip()
     tower = request.GET.get('recibo_torre', '').strip()
+    month = request.GET.get('recibo_mes', '').strip()
+    year = request.GET.get('recibo_anio', '').strip()
 
     if service.isdecimal():
         queryset = queryset.filter(tipo_servicio_id=int(service))
@@ -92,4 +94,8 @@ def apply_recibo_filters(request, queryset, role_name):
         queryset = queryset.filter(estado_recibo__nombre=status)
     if role_name != 'Residente' and tower.isdecimal():
         queryset = queryset.filter(apartamento__torre_id=int(tower))
+    if month.isdecimal() and 1 <= int(month) <= 12:
+        queryset = queryset.filter(fecha_emision__month=int(month))
+    if year.isdecimal() and 1 <= int(year) <= 9999:
+        queryset = queryset.filter(fecha_emision__year=int(year))
     return queryset

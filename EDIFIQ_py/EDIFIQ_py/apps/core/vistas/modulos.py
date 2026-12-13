@@ -42,6 +42,14 @@ def module_view(request, slug):
     if slug == 'residentes' and rol_nombre == 'Residente':
         title = 'Familiares'
     qs = scoped(request.user, slug, model.objects.all())
+    recibo_anios = (
+        sorted(
+            {year.year for year in qs.dates('fecha_emision', 'year', order='DESC')},
+            reverse=True,
+        )
+        if slug == 'recibos'
+        else []
+    )
     usuarios_vista = request.GET.get('vista', 'todos').strip()
     if usuarios_vista not in ('todos', 'validar'):
         usuarios_vista = 'todos'
@@ -216,6 +224,11 @@ def module_view(request, slug):
     recibo_servicio = request.GET.get('recibo_servicio', '').strip()
     recibo_estado = request.GET.get('recibo_estado', '').strip()
     recibo_torre = request.GET.get('recibo_torre', '').strip()
+    recibo_mes = request.GET.get('recibo_mes', '').strip()
+    recibo_anio = request.GET.get('recibo_anio', '').strip()
+    if recibo_anio.isdecimal() and int(recibo_anio) not in recibo_anios:
+        recibo_anios.append(int(recibo_anio))
+        recibo_anios.sort(reverse=True)
     return render(request, 'module.html', {
         **context(request), 'title': title, 'slug': slug, 'rows': rows,
         'resident_groups': resident_groups, 'active_relations': active_relations,
@@ -252,6 +265,9 @@ def module_view(request, slug):
         'recibo_servicio': recibo_servicio,
         'recibo_estado': recibo_estado,
         'recibo_torre': recibo_torre,
+        'recibo_mes': recibo_mes,
+        'recibo_anio': recibo_anio,
+        'recibo_anios': recibo_anios,
         'visita_tipos': visita_tipos,
         'visita_torres': visita_torres,
         'visita_estado_choices': VISIT_STATUS_FILTERS,

@@ -19,25 +19,15 @@
 
   <h2>2. Completa las columnas</h2>
   <p><strong>Columnas obligatorias:</strong> {{ columnas_requeridas }}</p>
-  {% if tipo == 'personas' %}
-    <p class="muted">
-      Teléfono y correo son opcionales. Para asignar un apartamento, completa
-      también torre, numero_apartamento, tipo_residente y fecha_ingreso en la misma fila.
-      La fecha acepta AAAA-MM-DD o una fecha válida de Excel.
-    </p>
-    <p class="muted">
-      Las personas repetidas por tipo y número de documento se actualizan.
-      Las asignaciones existentes se actualizan y quedan vigentes.
-    </p>
-  {% else %}
-    <p class="muted">
-      La torre debe existir previamente. El piso no puede superar el máximo
-      registrado para esa torre (máximo 70). El campo activo es opcional.
-    </p>
-    <p class="muted">
-      Si ya existe el número de apartamento en esa torre, se actualizan sus datos.
-    </p>
-  {% endif %}
+  <p class="muted">
+    Teléfono y correo son opcionales. Para asignar un apartamento, completa
+    también torre, numero_apartamento, tipo_residente y fecha_ingreso en la misma fila.
+    La fecha acepta AAAA-MM-DD o una fecha válida de Excel.
+  </p>
+  <p class="muted">
+    Las personas repetidas por tipo y número de documento se actualizan.
+    Las asignaciones existentes se actualizan y quedan vigentes.
+  </p>
   <p class="muted">Límite: 5 MB y {{ max_filas }} filas. Si una fila tiene errores, no se importa ninguna.</p>
 
   <h2>3. Sube el archivo</h2>

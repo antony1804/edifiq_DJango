@@ -12,7 +12,6 @@ from apps.core.servicios.importaciones_masivas import (
     ErrorImportacion,
     MAX_FILAS,
     crear_plantilla,
-    importar_apartamentos,
     importar_personas,
 )
 from apps.core.vistas.comunes import context
@@ -23,26 +22,25 @@ logger = logging.getLogger(__name__)
 @login_required
 @require_http_methods(['GET', 'POST'])
 def carga_masiva_personas_view(request):
-    return _carga_masiva_view(request, 'personas')
-
-
-@login_required
-@require_http_methods(['GET', 'POST'])
-def carga_masiva_apartamentos_view(request):
-    return _carga_masiva_view(request, 'apartamentos')
+    return _carga_masiva_view(request)
 
 
 @login_required
 def plantilla_personas_view(request):
-    return _descargar_plantilla(request, 'personas')
+    if not _es_administrador(request):
+        return HttpResponseForbidden('Solo el administrador puede descargar estas plantillas.')
+    filename, content = crear_plantilla()
+    response = HttpResponse(
+        content,
+        content_type=(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        ),
+    )
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+    return response
 
 
-@login_required
-def plantilla_apartamentos_view(request):
-    return _descargar_plantilla(request, 'apartamentos')
-
-
-def _carga_masiva_view(request, tipo):
+def _carga_masiva_view(request):
     if not _es_administrador(request):
         return HttpResponseForbidden('Solo el administrador puede cargar datos masivamente.')
 
@@ -53,13 +51,12 @@ def _carga_masiva_view(request, tipo):
     errores = []
     resultado_items = []
     status = 200
-    etiqueta = 'personas' if tipo == 'personas' else 'apartamentos'
+    etiqueta = 'personas'
 
     if request.method == 'POST':
         if formulario.is_valid():
-            importer = importar_personas if tipo == 'personas' else importar_apartamentos
             try:
-                resultado = importer(formulario.cleaned_data['archivo'])
+                resultado = importar_personas(formulario.cleaned_data['archivo'])
             except ErrorImportacion as error:
                 errores = error.errores
                 status = 400
@@ -74,57 +71,32 @@ def _carga_masiva_view(request, tipo):
                 resultado_items = [
                     ('Filas importadas', resultado['filas']),
                 ]
-                if tipo == 'personas':
-                    resultado_items.extend([
-                        ('Personas creadas', resultado['personas_creadas']),
-                        ('Personas actualizadas', resultado['personas_actualizadas']),
-                        ('Asignaciones creadas', resultado['asignaciones_creadas']),
-                        ('Asignaciones actualizadas', resultado['asignaciones_actualizadas']),
-                    ])
-                else:
-                    resultado_items.extend([
-                        ('Apartamentos creados', resultado['apartamentos_creados']),
-                        ('Apartamentos actualizados', resultado['apartamentos_actualizados']),
-                    ])
+                resultado_items.extend([
+                    ('Personas creadas', resultado['personas_creadas']),
+                    ('Personas actualizadas', resultado['personas_actualizadas']),
+                    ('Asignaciones creadas', resultado['asignaciones_creadas']),
+                    ('Asignaciones actualizadas', resultado['asignaciones_actualizadas']),
+                ])
         else:
             status = 400
 
-    columnas = (
-        'tipo_documento, numero_documento, nombres, apellidos'
-        if tipo == 'personas'
-        else 'torre, numero_apartamento, piso'
-    )
     return render(
         request,
         'carga_masiva.html',
         {
             **context(request),
             'form': formulario,
-            'tipo': tipo,
+
             'etiqueta': etiqueta,
             'max_filas': MAX_FILAS,
-            'columnas_requeridas': columnas,
-            'plantilla_url': reverse(f'administrador:plantilla_{tipo}'),
-            'modulo_url': reverse('administrador:module', kwargs={'slug': tipo}),
+            'columnas_requeridas': 'tipo_documento, numero_documento, nombres, apellidos',
+            'plantilla_url': reverse('administrador:plantilla_personas'),
+            'modulo_url': reverse('administrador:module', kwargs={'slug': 'personas'}),
             'errores_importacion': errores,
             'resultado_items': resultado_items,
         },
         status=status,
     )
-
-
-def _descargar_plantilla(request, tipo):
-    if not _es_administrador(request):
-        return HttpResponseForbidden('Solo el administrador puede descargar estas plantillas.')
-    filename, content = crear_plantilla(tipo)
-    response = HttpResponse(
-        content,
-        content_type=(
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-        ),
-    )
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
-    return response
 
 
 def _es_administrador(request):

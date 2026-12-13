@@ -28,9 +28,7 @@ def _build_role_patterns(namespace, dashboard_view, role_routes=()):
 
 admin_routes = [
     ('modulo/personas/carga-masiva/', views.carga_masiva_personas_view, 'carga_masiva_personas'),
-    ('modulo/apartamentos/carga-masiva/', views.carga_masiva_apartamentos_view, 'carga_masiva_apartamentos'),
     ('modulo/personas/plantilla.xlsx', views.plantilla_personas_view, 'plantilla_personas'),
-    ('modulo/apartamentos/plantilla.xlsx', views.plantilla_apartamentos_view, 'plantilla_apartamentos'),
     ('modulo/recibos/masivo/', views.recibos_masivos_view, 'recibos_masivos'),
     ('modulo/usuarios/<int:pk>/validar/', views.usuario_validar_view, 'usuario_validar'),
     ('modulo/usuarios/<int:pk>/bloquear/', views.usuario_bloquear_view, 'usuario_bloquear'),

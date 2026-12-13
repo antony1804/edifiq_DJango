@@ -10,7 +10,6 @@
     {% if slug == 'torres' %}
       {% if can_bulk %}<button type="button" class="primary linkbutton js-open-torre-modal" data-modal-title="Registrar torre" data-modal-url="{% url role_ns|add:':torre_masiva' %}?modal=1">+ Registrar torre</button>{% endif %}
     {% elif slug == 'apartamentos' %}
-      {% if role == 'Administrador' %}<a class="secondary linkbutton" href="{% url role_ns|add:':carga_masiva_apartamentos' %}">Subida masiva</a>{% endif %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-apartamento-form" data-modal-title="Registrar apartamento" data-modal-url="{% url role_ns|add:':create' 'apartamentos' %}?modal=1">+ Registrar apartamento</button>{% endif %}
     {% elif slug == 'residentes' and role == 'Residente' %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-familiar-form" data-modal-title="Registrar familiar" data-modal-url="{% url role_ns|add:':create' 'residentes' %}?modal=1">+ Registrar familiar</button>{% endif %}
@@ -134,6 +133,27 @@
           {% endfor %}
         </select>
       {% endif %}
+      <select name="recibo_mes" aria-label="Mes de emisión">
+        <option value="">Todos los meses</option>
+        <option value="1" {% if recibo_mes == "1" %}selected{% endif %}>Enero</option>
+        <option value="2" {% if recibo_mes == "2" %}selected{% endif %}>Febrero</option>
+        <option value="3" {% if recibo_mes == "3" %}selected{% endif %}>Marzo</option>
+        <option value="4" {% if recibo_mes == "4" %}selected{% endif %}>Abril</option>
+        <option value="5" {% if recibo_mes == "5" %}selected{% endif %}>Mayo</option>
+        <option value="6" {% if recibo_mes == "6" %}selected{% endif %}>Junio</option>
+        <option value="7" {% if recibo_mes == "7" %}selected{% endif %}>Julio</option>
+        <option value="8" {% if recibo_mes == "8" %}selected{% endif %}>Agosto</option>
+        <option value="9" {% if recibo_mes == "9" %}selected{% endif %}>Septiembre</option>
+        <option value="10" {% if recibo_mes == "10" %}selected{% endif %}>Octubre</option>
+        <option value="11" {% if recibo_mes == "11" %}selected{% endif %}>Noviembre</option>
+        <option value="12" {% if recibo_mes == "12" %}selected{% endif %}>Diciembre</option>
+      </select>
+      <select name="recibo_anio" aria-label="Año de emisión">
+        <option value="">Todos los años</option>
+        {% for anio in recibo_anios %}
+          <option value="{{ anio }}" {% if recibo_anio == anio|stringformat:"s" %}selected{% endif %}>{{ anio }}</option>
+        {% endfor %}
+      </select>
     {% elif slug == 'visitas' %}
       <select name="visita_tipo" aria-label="Tipo de visita">
         <option value="">Todos los tipos</option>

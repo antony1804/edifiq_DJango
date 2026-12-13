@@ -93,25 +93,65 @@ DB_HOST=127.0.0.1
 DB_PORT=3308
 ```
 
-Para enviar correos, completa la configuración SMTP con las credenciales
-proporcionadas por tu servicio de correo. La plantilla usa Brevo como ejemplo:
+La plantilla `.env.example` usa inicialmente el backend de consola: **no envía
+correos por Internet**, solo los imprime en la terminal. Para activar el envío
+real, cambia en `.env` el backend y completa todos los datos SMTP. Ejemplo
+para Brevo:
 
 ```dotenv
 EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 EMAIL_HOST=smtp-relay.brevo.com
 EMAIL_PORT=587
 EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
 EMAIL_HOST_USER=USUARIO_SMTP
-EMAIL_HOST_PASSWORD=CLAVE_SMTP
-DEFAULT_FROM_EMAIL=CORREO_REMITENTE_VERIFICADO
+EMAIL_HOST_PASSWORD=CLAVE_O_LLAVE_SMTP
+DEFAULT_FROM_EMAIL="EDIFIQ <CORREO_REMITENTE_VERIFICADO>"
 EMAIL_TIMEOUT=15
 ```
 
-`EMAIL_HOST_USER` y `EMAIL_HOST_PASSWORD` deben corresponder a credenciales
-SMTP válidas del proveedor; `DEFAULT_FROM_EMAIL` debe ser un remitente
-autorizado por ese proveedor. Si todavía no configuras SMTP, el proyecto usa
-el backend de consola y muestra los mensajes de correo en la terminal, pero no
-los entrega por Internet.
+Usa las **credenciales SMTP** del proveedor: en Brevo, el usuario SMTP y la
+llave SMTP son distintos de la clave de acceso a la cuenta y de la API key. El
+remitente (`DEFAULT_FROM_EMAIL`) debe estar verificado/autorizado en el
+proveedor. Para el puerto 587 usa TLS y deja SSL desactivado; si tu proveedor
+requiere el puerto 465, normalmente se usa `EMAIL_USE_TLS=False` y
+`EMAIL_USE_SSL=True`. No actives TLS y SSL al mismo tiempo.
+
+Después de guardar `.env`, detén y vuelve a iniciar `runserver`. Las variables
+de entorno que ya estén definidas en Windows tienen prioridad sobre `.env` y
+pueden reemplazar sus valores; abre una terminal nueva si acabas de cambiarlas.
+Para ver solo los nombres de las variables de correo activas en PowerShell (sin
+mostrar sus valores ni contraseñas), ejecuta:
+
+```powershell
+Get-ChildItem Env: | Where-Object { $_.Name -match '^(EMAIL_|DEFAULT_FROM_EMAIL)' } | Select-Object -ExpandProperty Name
+```
+
+Si aparece una variable vieja, quítala de las variables de entorno de Windows
+o elimínala de la sesión actual con `Remove-Item Env:NOMBRE_DE_VARIABLE` y
+vuelve a ejecutar el comando de prueba.
+No muestres ni compartas `EMAIL_HOST_PASSWORD`.
+
+Antes de probar las notificaciones desde la aplicación, envía un correo de
+prueba a una dirección que puedas revisar:
+
+```powershell
+python manage.py probar_correo tu-correo@ejemplo.com
+```
+
+El comando muestra backend, servidor, puerto, cifrado, remitente y si hay
+autenticación configurada; nunca muestra la contraseña. Con backend SMTP,
+confirma que el servidor aceptó un correo de prueba. Esto no garantiza que el
+destinatario lo vea en la bandeja de entrada: revisa también spam y el panel
+del proveedor. Con backend de consola, el comando avisa que solo imprimió el
+mensaje y no lo entregó.
+
+Las notificaciones de recibos, visitas, reservas, paquetes y recuperación se
+procesan después de guardar el registro. Si el comando de prueba funciona pero
+una notificación no llega, revisa que la persona tenga el correo correcto y
+que la terminal de `runserver` no muestre un error SMTP. En desarrollo el
+envío de notificaciones se ejecuta en segundo plano; mantén el servidor activo
+mientras se procesa.
 
 No compartas ni subas `.env`: contiene contraseñas y credenciales. El archivo
 está excluido por `.gitignore`; comparte únicamente `.env.example`, que sirve
@@ -131,16 +171,15 @@ python manage.py runserver 127.0.0.1:8000
 Abre <http://127.0.0.1:8000/> en el navegador. Mantén abierta la terminal
 mientras uses el sistema; `Ctrl+C` detiene el servidor.
 
-### Carga masiva de personas y apartamentos
+### Carga masiva de personas
 
-Entra con una cuenta de Administrador y abre el módulo **Personas** o
-**Apartamentos**. Usa **Subida masiva** para descargar la plantilla `.xlsx`,
-completarla y cargarla. La carga acepta hasta 5.000 filas y archivos de hasta
-5 MB. Si una fila contiene errores, no se guarda ningún registro; corrige las
-filas indicadas y vuelve a cargar el archivo. Los registros existentes se
-actualizan por tipo y número de documento (personas) o por torre y número de
-apartamento. La plantilla de personas también permite vincular cada persona a
-un apartamento existente.
+Entra con una cuenta de Administrador y abre el módulo **Personas**. Usa
+**Subida masiva** para descargar la plantilla `.xlsx`, completarla y cargarla.
+La carga acepta hasta 5.000 filas y archivos de hasta 5 MB. Si una fila
+contiene errores, no se guarda ningún registro; corrige las filas indicadas y
+vuelve a cargar el archivo. Los registros existentes se actualizan por tipo y
+número de documento. La plantilla también permite vincular cada persona a un
+apartamento existente.
 
 La base de datos principal ya se crea con el volcado SQL. Las tablas de negocio
 se consideran externas a las migraciones de Django; por eso `migrate` no
@@ -166,8 +205,19 @@ sustituye la importación del SQL ni debe usarse para reconstruir ese esquema.
   instalación y los permisos del usuario.
 - **Acceso denegado:** comprueba que la cuenta MySQL fue creada para
   `127.0.0.1` y que tiene permisos sobre `edifiq`.
-- **No llegan correos:** revisa las credenciales SMTP, el remitente autorizado
-  y que `EMAIL_BACKEND` apunte al backend SMTP. El backend de consola solo
-  imprime los mensajes en la terminal.
+- **El comando dice que usa consola:** configura el backend SMTP en `.env` y
+  reinicia `runserver`; la consola nunca entrega mensajes.
+- **Error de autenticación SMTP (por ejemplo, 535):** verifica usuario y llave
+  SMTP en el panel del proveedor; no uses la contraseña de la cuenta ni la API
+  key salvo que el proveedor indique explícitamente que sirven para SMTP.
+- **Tiempo de espera o no conecta:** confirma internet, host y puerto SMTP, y
+  que el firewall/antivirus o la red no bloqueen la salida por el puerto 587.
+  En PowerShell puedes comprobar la conexión con
+  `Test-NetConnection smtp-relay.brevo.com -Port 587`.
+- **El servidor acepta el correo, pero no aparece:** revisa spam, el remitente
+  autorizado y el registro de entregas/rechazos del proveedor.
+- **No llegan notificaciones de un residente:** confirma que su correo esté
+  actualizado en la persona vinculada al apartamento y mira los errores que
+  imprime la terminal donde corre Django.
 - **Falta `edifiq_legado.sqlite3`:** copia ese archivo desde el computador
   original si la funcionalidad que consulta datos legados está en uso.

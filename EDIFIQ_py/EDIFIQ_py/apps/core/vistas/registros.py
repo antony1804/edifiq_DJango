@@ -1,6 +1,7 @@
 from apps.core.vistas.comunes import MODULES, allowed, get_object_by_key, role_required_view
 from django.contrib import messages
 from django.core.files.storage import default_storage
+from django.db import transaction
 from django.db.models.deletion import ProtectedError
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import redirect
@@ -41,12 +42,25 @@ def delete_view(request, slug, pk):
     if slug == 'visitas' and rol_nombre == 'Residente':
         if obj.apartamento_id not in apartamentos_autorizados(request.user):
             return HttpResponseForbidden('No puedes eliminar visitas de otro apartamento')
-    from django.db.models.deletion import ProtectedError
     comprobante_path = obj.comprobante if slug == 'recibos' else None
     try:
-        obj.delete()
+        if slug == 'torres':
+            from apps.residentes.models import Apartamento
+
+            with transaction.atomic():
+                Apartamento.objects.filter(torre=obj).delete()
+                obj.delete()
+        else:
+            obj.delete()
     except ProtectedError:
-        messages.error(request, 'No se puede eliminar: existen registros relacionados.')
+        if slug == 'torres':
+            messages.error(
+                request,
+                'No se puede eliminar la torre y sus apartamentos porque hay '
+                'registros relacionados que deben conservarse.',
+            )
+        else:
+            messages.error(request, 'No se puede eliminar: existen registros relacionados.')
     else:
         if comprobante_path:
             try:

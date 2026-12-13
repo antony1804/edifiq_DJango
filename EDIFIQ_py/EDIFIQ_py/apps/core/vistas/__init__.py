@@ -7,9 +7,7 @@ from .asignaciones import (
 )
 from .autenticacion import home_view, login_view, logout_view, perfil_view
 from .cargas_masivas import (
-    carga_masiva_apartamentos_view,
     carga_masiva_personas_view,
-    plantilla_apartamentos_view,
     plantilla_personas_view,
 )
 from .comunes import (
@@ -96,7 +94,6 @@ __all__ = [
     'asignacion_salida_redirect',
     'asignacion_salida_view',
     'context',
-    'carga_masiva_apartamentos_view',
     'carga_masiva_personas_view',
     'create_redirect',
     'create_view',
@@ -121,7 +118,6 @@ __all__ = [
     'paquete_entregar_redirect',
     'paquete_entregar_view',
     'perfil_view',
-    'plantilla_apartamentos_view',
     'plantilla_personas_view',
     'recibo_pagar_view',
     'recibos_masivos_view',
