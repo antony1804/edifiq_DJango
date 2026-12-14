@@ -3,6 +3,7 @@ from django.test import TestCase
 
 from apps.core.forms import LoginForm
 from apps.core.formularios.validacion import ValidatedForm
+from apps.core.validaciones_documento import mensaje_validacion_documento
 
 
 class ContactForm(ValidatedForm):
@@ -12,6 +13,7 @@ class ContactForm(ValidatedForm):
     numero_documento = forms.CharField(required=False)
     telefono = forms.CharField(required=False)
     correo = forms.EmailField(required=False, max_length=254)
+    descripcion = forms.CharField(required=False, max_length=400)
 
 
 class ReservationLimitsForm(ValidatedForm):
@@ -21,6 +23,37 @@ class ReservationLimitsForm(ValidatedForm):
 
 
 class InputValidationTests(TestCase):
+    def test_document_types_enforce_their_individual_formats(self):
+        valid_documents = (
+            ('CC', '123456'),
+            ('CE', '1234567890'),
+            ('NIT', '123456789'),
+            ('NIT', '1234567890'),
+            ('PA', 'AB1234'),
+            ('PA', 'ABC123XYZ98765432101'),
+            ('TI', '123456'),
+        )
+        for document_type, number in valid_documents:
+            with self.subTest(document_type=document_type, number=number):
+                self.assertIsNone(
+                    mensaje_validacion_documento(document_type, number)
+                )
+
+        invalid_documents = (
+            ('CC', '12345'),
+            ('CE', 'ABC123'),
+            ('NIT', '12345678'),
+            ('NIT', '12.345.678-9'),
+            ('PA', 'AB12'),
+            ('PA', 'PASS-123'),
+            ('TI', '12345678901'),
+        )
+        for document_type, number in invalid_documents:
+            with self.subTest(document_type=document_type, number=number):
+                self.assertIsNotNone(
+                    mensaje_validacion_documento(document_type, number)
+                )
+
     def test_login_fields_are_validated_and_have_maximum_lengths(self):
         form = LoginForm(data={
             'username': 'anton_123',
@@ -49,8 +82,8 @@ class InputValidationTests(TestCase):
         })
 
         self.assertTrue(form.is_valid(), form.errors)
-        self.assertEqual(form.fields['nombres'].max_length, 50)
-        self.assertEqual(form.fields['apellidos'].max_length, 100)
+        self.assertEqual(form.fields['nombres'].max_length, 35)
+        self.assertEqual(form.fields['apellidos'].max_length, 35)
         self.assertEqual(form.fields['correo'].max_length, 100)
         self.assertEqual(form.fields['nombres'].widget.attrs['minlength'], 2)
         self.assertEqual(form.fields['telefono'].widget.attrs['minlength'], 10)
@@ -120,8 +153,8 @@ class InputValidationTests(TestCase):
     def test_names_phone_and_email_limits_are_enforced(self):
         cases = [
             ({'nombres': 'A'}, 'nombres'),
-            ({'nombres': 'N' * 51}, 'nombres'),
-            ({'apellidos': 'A' * 101}, 'apellidos'),
+            ({'nombres': 'M' * 36}, 'nombres'),
+            ({'apellidos': 'P' * 36}, 'apellidos'),
             ({'telefono': '3001234567', 'correo': 'correo-invalido'}, 'correo'),
             ({'telefono': '3001234567', 'correo': 'a' * 91 + '@example.com'}, 'correo'),
         ]
@@ -138,18 +171,65 @@ class InputValidationTests(TestCase):
             self.assertFalse(form.is_valid())
             self.assertIn(invalid_field, form.errors)
 
-    def test_numeric_limits_and_unbounded_text_fields_get_maximums(self):
+    def test_free_text_rejects_gibberish_and_caps_descriptions_at_255(self):
+        gibberish = ContactForm(data={
+            'nombres': 'gkjfkjdfkjkjf',
+            'apellidos': 'Pérez',
+            'username': 'maria',
+            'telefono': '',
+            'correo': '',
+        })
+
+        self.assertFalse(gibberish.is_valid())
+        self.assertIn('nombres', gibberish.errors)
+
+        gibberish_description = ContactForm(data={
+            'nombres': 'María',
+            'apellidos': 'Pérez',
+            'username': 'maria',
+            'telefono': '',
+            'correo': '',
+            'descripcion': 'gkjfkjdfkjkjf',
+        })
+        self.assertFalse(gibberish_description.is_valid())
+        self.assertIn('descripcion', gibberish_description.errors)
+
+        descripcion = ('Paquete con documentos para el apartamento. ' * 6)[:255]
+        form = ContactForm(data={
+            'nombres': 'María',
+            'apellidos': 'Pérez',
+            'username': 'maria',
+            'telefono': '',
+            'correo': '',
+            'descripcion': descripcion,
+        })
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.fields['descripcion'].max_length, 255)
+        self.assertEqual(form.fields['descripcion'].widget.attrs['maxlength'], 255)
+
+        too_long = ContactForm(data={
+            'nombres': 'María',
+            'apellidos': 'Pérez',
+            'username': 'maria',
+            'telefono': '',
+            'correo': '',
+            'descripcion': descripcion + 'x',
+        })
+        self.assertFalse(too_long.is_valid())
+        self.assertIn('descripcion', too_long.errors)
+
+    def test_numeric_limits_and_descriptions_are_validated(self):
         form = ReservationLimitsForm(data={
             'piso': '100',
             'cantidad_invitados': '100',
-            'descripcion': 'x' * 500,
+            'descripcion': 'Paquete con libros y documentos para el apartamento.',
         })
         self.assertTrue(form.is_valid(), form.errors)
 
         too_many = ReservationLimitsForm(data={
             'piso': '101',
             'cantidad_invitados': '101',
-            'descripcion': 'x' * 501,
+            'descripcion': 'Paquete con libros y documentos para el apartamento.' * 6,
         })
         self.assertFalse(too_many.is_valid())
         self.assertIn('piso', too_many.errors)

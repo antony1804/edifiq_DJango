@@ -199,7 +199,7 @@ CREATE TABLE visita(
 
 CREATE TABLE paquete(
     id_paquete INT AUTO_INCREMENT,
-    descripcion VARCHAR(200) NOT NULL,
+    descripcion VARCHAR(255) NOT NULL,
     remitente VARCHAR(100) NOT NULL,
     fecha_recepcion DATETIME NOT NULL,
     fecha_entrega DATETIME,

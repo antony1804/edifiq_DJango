@@ -1,10 +1,10 @@
-import re
 from django import forms
 from apps.core.formularios.validacion import ValidatedForm
 from apps.core.models import TipoDocumento
 from apps.personas.models import Persona
 from apps.residentes.models import Apartamento
 from apps.core.formularios.base import StyledForm
+from apps.core.validaciones_documento import mensaje_validacion_documento
 
 
 class PersonaForm(StyledForm):
@@ -23,12 +23,15 @@ class PersonaForm(StyledForm):
             self.fields['activo'].label = 'Persona activa'
 
     def clean_numero_documento(self):
-        import re
         if getattr(self.instance, 'pk', None):
             return self.instance.numero_documento
         val = (self.cleaned_data.get('numero_documento') or '').strip()
-        if not re.fullmatch(r'\d{1,10}', val):
-            raise forms.ValidationError('Documento: máximo 10 dígitos numéricos.')
+        error = mensaje_validacion_documento(
+            self.cleaned_data.get('tipo_documento'),
+            val,
+        )
+        if error:
+            raise forms.ValidationError(error)
         return val
 
     def clean_tipo_documento(self):
@@ -76,7 +79,7 @@ class FamiliarForm(ValidatedForm):
     )
     numero_documento = forms.CharField(
         label='Número de documento',
-        max_length=10,
+        max_length=20,
         widget=forms.TextInput(attrs={'class': 'field-input', 'inputmode': 'numeric'}),
     )
     nombres = forms.CharField(
@@ -125,11 +128,13 @@ class FamiliarForm(ValidatedForm):
             })
 
     def clean_numero_documento(self):
-        import re
-
         value = (self.cleaned_data.get('numero_documento') or '').strip()
-        if not re.fullmatch(r'\d{1,10}', value):
-            raise forms.ValidationError('El documento debe tener máximo 10 dígitos numéricos.')
+        error = mensaje_validacion_documento(
+            self.cleaned_data.get('tipo_documento'),
+            value,
+        )
+        if error:
+            raise forms.ValidationError(error)
         return value
 
     def clean_nombres(self):

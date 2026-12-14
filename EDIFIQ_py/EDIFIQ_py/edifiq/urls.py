@@ -30,6 +30,7 @@ admin_routes = [
     ('modulo/personas/carga-masiva/', views.carga_masiva_personas_view, 'carga_masiva_personas'),
     ('modulo/personas/plantilla.xlsx', views.plantilla_personas_view, 'plantilla_personas'),
     ('modulo/recibos/masivo/', views.recibos_masivos_view, 'recibos_masivos'),
+    ('modulo/usuarios/validar-todos/', views.usuarios_validar_todos_view, 'usuarios_validar_todos'),
     ('modulo/usuarios/<int:pk>/validar/', views.usuario_validar_view, 'usuario_validar'),
     ('modulo/usuarios/<int:pk>/bloquear/', views.usuario_bloquear_view, 'usuario_bloquear'),
     ('modulo/usuarios/recuperacion/', recovery_views.solicitudes_recuperacion, 'solicitudes_recuperacion'),

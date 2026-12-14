@@ -1,9 +1,9 @@
-import re
 from django import forms
 from django.utils import timezone
 from apps.visitas.models import Visita
 from apps.core.formularios.base import StyledForm
 from apps.core.formularios.base import apartamentos_asignados_activos
+from apps.core.validaciones_documento import mensaje_validacion_documento
 
 
 class VisitaForm(StyledForm):
@@ -59,10 +59,13 @@ class VisitaForm(StyledForm):
             self.fields['fecha_salida'].disabled = True
 
     def clean_documento_visitante(self):
-        import re
         val = (self.cleaned_data.get('documento_visitante') or '').strip()
-        if not re.fullmatch(r'\d{1,10}', val):
-            raise forms.ValidationError('Máximo 10 dígitos numéricos.')
+        error = mensaje_validacion_documento(
+            self.cleaned_data.get('tipo_documento'),
+            val,
+        )
+        if error:
+            raise forms.ValidationError(error)
         return val
 
     def clean(self):

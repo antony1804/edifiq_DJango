@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django import forms
 from django.utils import timezone
 from apps.core.models import EstadoPaquete
@@ -31,6 +33,18 @@ class PaqueteForm(StyledForm):
                 if 'fecha_recepcion' in self.fields:
                     self.fields['fecha_recepcion'].initial = timezone.localtime(timezone.now()).strftime('%Y-%m-%dT%H:%M')
                     self.fields['fecha_recepcion'].required = True
+                    now_local = timezone.localtime(timezone.now())
+                    max_recepcion = now_local.replace(second=0, microsecond=0)
+                    min_recepcion = now_local.replace(
+                        hour=0,
+                        minute=0,
+                        microsecond=0,
+                        second=0,
+                    ) - timedelta(days=7)
+                    self.fields['fecha_recepcion'].widget.attrs.update({
+                        'min': min_recepcion.strftime('%Y-%m-%dT%H:%M'),
+                        'max': max_recepcion.strftime('%Y-%m-%dT%H:%M'),
+                    })
                 if recibido:
                     self.fields['estado_paquete'].initial = recibido
         if 'apartamento' in self.fields:
@@ -47,6 +61,33 @@ class PaqueteForm(StyledForm):
                 self.fields['fecha_recepcion'].disabled = True
             if 'estado_paquete' in self.fields:
                 self.fields['estado_paquete'].disabled = True
+
+    def clean_fecha_recepcion(self):
+        fecha = self.cleaned_data.get('fecha_recepcion')
+        if not fecha or getattr(self.instance, 'pk', None):
+            return fecha
+
+        ahora = timezone.localtime(timezone.now())
+        fecha_local = (
+            timezone.localtime(fecha)
+            if timezone.is_aware(fecha)
+            else timezone.make_aware(fecha, timezone.get_current_timezone())
+        )
+        fecha_minima = ahora.replace(
+            hour=0,
+            minute=0,
+            second=0,
+            microsecond=0,
+        ) - timedelta(days=7)
+        if fecha_local < fecha_minima:
+            raise forms.ValidationError(
+                'La recepción del paquete no puede tener más de 7 días de antigüedad.'
+            )
+        if fecha_local > ahora:
+            raise forms.ValidationError(
+                'La fecha y hora de recepción no puede ser futura.'
+            )
+        return fecha
 
     def clean(self):
         data = super().clean()

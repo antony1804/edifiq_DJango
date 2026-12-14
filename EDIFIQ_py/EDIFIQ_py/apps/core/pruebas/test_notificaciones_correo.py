@@ -273,7 +273,7 @@ class NotificacionesCorreoTests(TestCase):
                         'tipo_servicio': str(self.servicio.pk),
                         'apartamento': str(self.apartamento.pk),
                         'periodo': '2026-11',
-                        'fecha_emision': '2026-11-01',
+                        'fecha_emision': timezone.localdate().isoformat(),
                     },
                 )
             self.assertEqual(recibo_response.status_code, 302)

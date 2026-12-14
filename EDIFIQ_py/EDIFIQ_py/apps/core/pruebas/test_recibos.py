@@ -109,7 +109,7 @@ class RecibosWorkflowTests(TestCase):
                 'tipo_servicio': str(self.servicio.pk),
                 'apartamento': str(self.apartamento.pk),
                 'periodo': '2026-11',
-                'fecha_emision': '2026-11-01',
+                'fecha_emision': timezone.localdate().isoformat(),
                 'estado_recibo': str(self.estado_pagado.pk),
             },
         )
@@ -126,7 +126,7 @@ class RecibosWorkflowTests(TestCase):
                 'tipo_servicio': str(self.servicio.pk),
                 'apartamento': str(self.apartamento.pk),
                 'periodo': '2026-11',
-                'fecha_emision': '2026-11-01',
+                'fecha_emision': timezone.localdate().isoformat(),
             },
         )
         self.assertEqual(response.status_code, 400)
@@ -193,7 +193,7 @@ class RecibosWorkflowTests(TestCase):
             'torre': str(self.torre.pk),
             'tipo_servicio': str(self.servicio.pk),
             'periodo': '2026-11',
-            'fecha_emision': '2026-11-01',
+            'fecha_emision': timezone.localdate().isoformat(),
         }
 
         self.login_schema_user(self.admin)
@@ -212,7 +212,7 @@ class RecibosWorkflowTests(TestCase):
         recibo_nuevo = Recibo.objects.get(apartamento=self.otro_apartamento)
         recibo_adicional = Recibo.objects.get(apartamento=apartamento_adicional)
         self.assertEqual(recibo_nuevo.estado_recibo.nombre, 'Pendiente')
-        self.assertEqual(recibo_nuevo.fecha_emision, date(2026, 11, 1))
+        self.assertEqual(recibo_nuevo.fecha_emision, timezone.localdate())
         self.assertIsNone(recibo_nuevo.valor)
         self.assertIsNone(recibo_nuevo.fecha_vencimiento)
         self.assertFalse(Recibo.objects.filter(apartamento=apartamento_sin_asignar).exists())

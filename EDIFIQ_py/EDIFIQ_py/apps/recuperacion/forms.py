@@ -60,9 +60,9 @@ class SolicitudRecuperacionForm(ValidatedForm):
 
     def clean_numero_documento(self):
         numero = (self.cleaned_data.get('numero_documento') or '').strip()
-        if not re.fullmatch(r'\d{1,10}', numero):
+        if not re.fullmatch(r'\d{6,10}', numero):
             raise forms.ValidationError(
-                'El documento debe contener solo números y tener entre 1 y 10 dígitos.'
+                'El documento debe contener entre 6 y 10 dígitos numéricos.'
             )
         return numero
 

@@ -1,5 +1,6 @@
 from apps.core.vistas.comunes import role_required_view
 from django.contrib import messages
+from django.db import transaction
 from django.db.models.deletion import ProtectedError
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect
@@ -41,6 +42,48 @@ def usuario_validar_view(request, pk):
     usuario.save(update_fields=['estado_usuario', 'fecha_actualizacion'])
     schedule_user_validated_email(usuario.pk)
     messages.success(request, f'La cuenta "{usuario.username}" quedó validada y ya puede iniciar sesión.')
+    return redirect(
+        f"{request.resolver_match.namespace}:module",
+        slug='usuarios',
+    )
+
+
+@login_required
+@require_POST
+def usuarios_validar_todos_view(request):
+    denied = role_required_view(request, request.resolver_match.namespace)
+    if denied:
+        return denied
+    _rol, rol_nombre, _role_slug = resolve_schema_role(request.user)
+    if rol_nombre != 'Administrador':
+        return HttpResponseForbidden('Solo el administrador puede validar usuarios')
+
+    estado_activo = EstadoUsuario.objects.filter(nombre__iexact='Activo').first()
+    if estado_activo is None:
+        messages.error(request, 'Falta el estado de usuario "Activo" en la base de datos.')
+        return redirect(
+            f"{request.resolver_match.namespace}:module",
+            slug='usuarios',
+        )
+
+    with transaction.atomic():
+        usuarios_pendientes = list(
+            UsuarioEsquema.objects.select_for_update().filter(
+                estado_usuario__nombre__iexact=PENDING_USER_STATUS,
+            )
+        )
+        for usuario in usuarios_pendientes:
+            usuario.estado_usuario = estado_activo
+            usuario.save(update_fields=['estado_usuario', 'fecha_actualizacion'])
+            schedule_user_validated_email(usuario.pk)
+
+    if usuarios_pendientes:
+        messages.success(
+            request,
+            f'Se validaron {len(usuarios_pendientes)} usuarios pendientes.',
+        )
+    else:
+        messages.info(request, 'No hay cuentas pendientes de validación.')
     return redirect(
         f"{request.resolver_match.namespace}:module",
         slug='usuarios',

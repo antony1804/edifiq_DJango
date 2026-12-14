@@ -9,10 +9,7 @@ class Persona(models.Model):
         on_delete=models.PROTECT,
         db_column='id_tipo_documento',
     )
-    numero_documento = models.CharField(
-        max_length=20,
-        validators=[RegexValidator(r"^\d{1,10}$", "El documento debe tener máximo 10 dígitos.")],
-    )
+    numero_documento = models.CharField(max_length=20)
     nombres = models.CharField(max_length=100)
     apellidos = models.CharField(max_length=100)
     telefono = models.CharField(

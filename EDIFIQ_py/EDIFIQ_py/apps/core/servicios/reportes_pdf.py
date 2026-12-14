@@ -15,6 +15,8 @@ def generar_reporte_pdf(
     visit_status,
     filtros=(),
     total_registros=None,
+    generated_by='',
+    generated_by_role='',
 ):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
@@ -48,12 +50,16 @@ def generar_reporte_pdf(
     if os.path.exists(font_path):
         pdfmetrics.registerFont(TTFont('EdifiqUnicode', font_path))
         font = 'EdifiqUnicode'
-    navy = colors.HexColor('#123d4a')
-    blue = colors.HexColor('#1976d2')
-    pale_blue = colors.HexColor('#eaf3fb')
-    ink = colors.HexColor('#263746')
-    muted = colors.HexColor('#667788')
-    grid = colors.HexColor('#d9e2ec')
+    navy = colors.HexColor('#111827')
+    table_header = colors.HexColor('#1f2937')
+    accent_blue = colors.HexColor('#2463eb')
+    pale_blue = colors.HexColor('#f8faff')
+    ink = colors.HexColor('#172033')
+    muted = colors.HexColor('#667085')
+    grid = colors.HexColor('#e2e8f0')
+    author = generated_by.strip() or 'Usuario desconocido'
+    if generated_by_role:
+        author = f'{author} ({generated_by_role.strip()})'
     styles = getSampleStyleSheet()
     title_style = ParagraphStyle(
         'EdifiqReportTitle',
@@ -61,7 +67,7 @@ def generar_reporte_pdf(
         fontName=font,
         fontSize=19,
         leading=24,
-        textColor=navy,
+        textColor=ink,
         alignment=TA_LEFT,
         spaceAfter=3,
     )
@@ -79,7 +85,7 @@ def generar_reporte_pdf(
         fontName=font,
         fontSize=10,
         leading=13,
-        textColor=navy,
+        textColor=ink,
         spaceBefore=5,
         spaceAfter=6,
     )
@@ -104,7 +110,7 @@ def generar_reporte_pdf(
         parent=cell_style,
         fontName=font,
         fontSize=8,
-        textColor=navy,
+        textColor=ink,
     )
     filter_value_style = ParagraphStyle(
         'EdifiqReportFilterValue',
@@ -130,12 +136,18 @@ def generar_reporte_pdf(
             page_height - 29,
             'GESTIÓN RESIDENCIAL',
         )
-        canvas.setStrokeColor(blue)
+        canvas.setFillColor(accent_blue)
+        canvas.rect(0, page_height - 50, page_width, 2, fill=1, stroke=0)
+        canvas.setStrokeColor(accent_blue)
         canvas.setLineWidth(2)
         canvas.line(30, 30, page_width - 30, 30)
         canvas.setFillColor(muted)
         canvas.setFont(font, 7.5)
-        canvas.drawString(30, 18, f'Reporte generado por EDIFIQ · {generated_at}')
+        canvas.drawString(
+            30,
+            18,
+            f'Generado por {author} · {generated_at}',
+        )
         canvas.drawRightString(
             page_width - 30,
             18,
@@ -146,7 +158,8 @@ def generar_reporte_pdf(
     story = [
         Paragraph(f'Reporte de {escape(str(title))}', title_style),
         Paragraph(
-            f'Generado el {generated_at} · {total_registros:,} registro(s)',
+            f'Generado el {generated_at} · Por {escape(author)} · '
+            f'{total_registros:,} registro(s)',
             meta_style,
         ),
         Spacer(1, 10),
@@ -187,6 +200,7 @@ def generar_reporte_pdf(
         model._meta.get_field(field).verbose_name.title()
         for field in fields
     ]
+    column_values = [[str(header)] for header in headers]
     table_data = [
         [Paragraph(escape(str(header)), header_style) for header in headers]
     ]
@@ -202,15 +216,17 @@ def generar_reporte_pdf(
             if isinstance(value, bool):
                 value = 'Sí' if value else 'No'
             row.append(str(value)[:95])
+        for index, value in enumerate(row):
+            column_values[index].append(str(value))
         table_data.append(
-                [Paragraph(escape(str(value)), cell_style) for value in row]
+            [Paragraph(escape(str(value)), cell_style) for value in row]
         )
 
     usable_width = page_width - pdf.leftMargin - pdf.rightMargin
-    id_width = 42
-    column_widths = [id_width] + [
-        (usable_width - id_width) / max(len(fields), 1)
-    ] * len(fields)
+    column_widths = _calcular_anchos_columnas(
+        column_values,
+        usable_width,
+    )
     table = Table(
         table_data,
         colWidths=column_widths,
@@ -218,14 +234,15 @@ def generar_reporte_pdf(
         hAlign='LEFT',
     )
     table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), navy),
-        ('GRID', (0, 0), (-1, -1), .35, grid),
+        ('BACKGROUND', (0, 0), (-1, 0), table_header),
+        ('LINEBELOW', (0, 0), (-1, 0), 1, accent_blue),
+        ('GRID', (0, 0), (-1, -1), .45, grid),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         (
             'ROWBACKGROUNDS',
             (0, 1),
             (-1, -1),
-            [colors.white, colors.HexColor('#f4f7fa')],
+            [colors.white, colors.HexColor('#f1f5f9')],
         ),
         ('LEFTPADDING', (0, 0), (-1, -1), 5),
         ('RIGHTPADDING', (0, 0), (-1, -1), 5),
@@ -247,6 +264,29 @@ def generar_reporte_pdf(
     response = HttpResponse(buffer.getvalue(), content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="edifiq_{slug}.pdf"'
     return response
+
+
+def _calcular_anchos_columnas(column_values, usable_width):
+    if not column_values:
+        return []
+
+    minimum_width = min(36, usable_width / len(column_values))
+    maximum_width = max(minimum_width, usable_width * .4)
+    preferred_widths = [
+        max(
+            minimum_width,
+            min(
+                maximum_width,
+                12 + max(len(value) for value in values) * 4,
+            ),
+        )
+        for values in column_values
+    ]
+    total_preferred_width = sum(preferred_widths)
+    return [
+        width * usable_width / total_preferred_width
+        for width in preferred_widths
+    ]
 
 
 REPORTE_FIELDS = {

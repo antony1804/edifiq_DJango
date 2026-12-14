@@ -136,7 +136,7 @@ Antes de probar las notificaciones desde la aplicación, envía un correo de
 prueba a una dirección que puedas revisar:
 
 ```powershell
-python manage.py probar_correo tu-correo@ejemplo.com
+python manage.py probar_correo antonymercadobet56@gmail.com
 ```
 
 El comando muestra backend, servidor, puerto, cifrado, remitente y si hay
@@ -184,6 +184,28 @@ apartamento existente.
 La base de datos principal ya se crea con el volcado SQL. Las tablas de negocio
 se consideran externas a las migraciones de Django; por eso `migrate` no
 sustituye la importación del SQL ni debe usarse para reconstruir ese esquema.
+
+### Validaciones de formularios
+
+- Los nombres y apellidos admiten hasta 35 caracteres. Los campos de texto
+  tienen límites de longitud y validaciones acordes con su tipo. Los documentos
+  CC, CE y TI admiten entre 6 y 10 dígitos; el NIT, entre 9 y 10 dígitos; y el
+  pasaporte, entre 6 y 20 caracteres alfanuméricos. Teléfonos, correos y
+  periodos también se validan según su formato.
+- La búsqueda para recuperar cuentas no solicita tipo de documento y por ello
+  admite únicamente números de 6 a 10 dígitos.
+- La descripción de un paquete admite hasta 255 caracteres. En una base
+  existente, ejecuta `sql\upgrade_paquete_descripcion.sql` en MySQL Workbench
+  para ampliar la columna antes de guardar descripciones más largas.
+- La fecha de llegada de recibos admite desde 14 días atrás hasta 2 meses
+  adelante. La recepción de paquetes admite desde hace 7 días hasta el momento
+  actual. Ambos límites se validan en el formulario y en el servidor.
+- Las horas deben tener un formato válido; las reservas no permiten horas de
+  inicio y fin iguales. Se conserva el comportamiento existente que permite
+  reservas que terminan al día siguiente.
+- Los reportes PDF identifican al usuario y el rol que los generaron, usan una
+  paleta de colores más contrastada y ajustan el ancho de las columnas según
+  los encabezados y el contenido.
 
 ## 6. Datos de prueba y seguridad
 

@@ -16,6 +16,7 @@ from xml.etree.ElementTree import ParseError
 
 from apps.core.formularios.validacion import validar_nombre_persona
 from apps.core.models import TipoDocumento, TipoResidente
+from apps.core.validaciones_documento import mensaje_validacion_documento
 from apps.personas.models import Persona
 from apps.residentes.models import Apartamento, ApartamentoPersona
 
@@ -246,11 +247,16 @@ def _validar_fila_persona(numero_fila, fila):
         errores.append(f'Fila {numero_fila}: tipo_documento no existe en el catálogo.')
 
     numero_documento = _valor_texto(fila.get('numero_documento'))
-    if not re.fullmatch(r'[0-9]{1,10}', numero_documento):
-        errores.append(f'Fila {numero_fila}: numero_documento debe tener entre 1 y 10 dígitos.')
+    if tipo_documento is not None:
+        error_documento = mensaje_validacion_documento(
+            tipo_documento,
+            numero_documento,
+        )
+        if error_documento:
+            errores.append(f'Fila {numero_fila}: {error_documento}')
 
-    nombres = _validar_nombre(fila.get('nombres'), 'nombres', 50, numero_fila, errores)
-    apellidos = _validar_nombre(fila.get('apellidos'), 'apellidos', 100, numero_fila, errores)
+    nombres = _validar_nombre(fila.get('nombres'), 'nombres', 35, numero_fila, errores)
+    apellidos = _validar_nombre(fila.get('apellidos'), 'apellidos', 35, numero_fila, errores)
 
     telefono_texto = _valor_texto(fila.get('telefono'))
     telefono = telefono_texto or None

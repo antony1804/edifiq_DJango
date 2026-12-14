@@ -3,7 +3,7 @@ from django.db import models
 
 class Paquete(models.Model):
     id_paquete = models.AutoField(primary_key=True)
-    descripcion = models.CharField(max_length=200)
+    descripcion = models.CharField(max_length=255)
     remitente = models.CharField(max_length=100)
     fecha_recepcion = models.DateTimeField()
     fecha_entrega = models.DateTimeField(null=True, blank=True)

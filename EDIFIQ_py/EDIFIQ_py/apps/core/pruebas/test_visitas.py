@@ -1,5 +1,7 @@
 from apps.core.pruebas.base import BasePruebasResidenciales
 from datetime import timedelta
+from unittest.mock import patch
+from django.http import HttpResponse
 from django.utils import timezone
 from apps.core.models import Rol, Usuario
 from apps.core.seguridad.autenticacion_esquema import set_schema_password
@@ -626,3 +628,20 @@ class VisitasTests(BasePruebasResidenciales):
         self.assertEqual(response['Content-Type'], 'application/pdf')
 
         self.assertTrue(response.content.startswith(b'%PDF'))
+
+    @patch('apps.core.vistas.reportes.generar_reporte_pdf')
+    def test_reporte_pdf_recibe_el_usuario_que_lo_genero(self, generar_pdf):
+        self.login_schema_user(self.admin_user)
+        generar_pdf.return_value = HttpResponse(
+            b'%PDF-test',
+            content_type='application/pdf',
+        )
+
+        response = self.client.get('/administrador/modulo/personas/reporte.pdf')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            generar_pdf.call_args.kwargs['generated_by'],
+            self.admin_user.username,
+        )
+        self.assertTrue(generar_pdf.call_args.kwargs['generated_by_role'])

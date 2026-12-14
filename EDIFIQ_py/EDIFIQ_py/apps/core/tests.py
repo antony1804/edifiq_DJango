@@ -920,7 +920,7 @@ class RecibosComprobantesTests(TestCase):
                 'apartamento': str(self.apartamento.pk),
                 'periodo': '2026-11',
                 'valor': '85000',
-                'fecha_emision': '2026-11-01',
+                'fecha_emision': timezone.localdate().isoformat(),
                 'fecha_vencimiento': '2026-11-15',
                 'estado_recibo': str(self.estado_pagado.pk),
             },

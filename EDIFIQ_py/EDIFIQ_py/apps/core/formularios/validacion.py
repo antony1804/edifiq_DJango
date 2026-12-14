@@ -10,8 +10,21 @@ from django.core.validators import (
 )
 
 NAME_PATTERN = re.compile(r"[^\W\d_]+(?:[ '\u2019-][^\W\d_]+)*", re.UNICODE)
+CONSONANT_RUN_PATTERN = re.compile(r"[bcdfghjklmnñpqrstvwxyz]{6,}", re.IGNORECASE)
 NUMERIC_FIELDS = {'numero_documento', 'telefono', 'documento_visitante'}
+DOCUMENT_NUMBER_FIELDS = {'numero_documento', 'documento_visitante'}
 NAME_FIELDS = {'nombres', 'apellidos', 'nombre_visitante'}
+STRUCTURED_TEXT_FIELDS = {
+    'numero_apartamento',
+    'periodo',
+    'password',
+    'password1',
+    'password2',
+    'current_password',
+    'new_password',
+    'confirm_new_password',
+    'ip_usuario',
+}
 FIELD_LENGTHS = {
     'username': 50,
     'password': 128,
@@ -20,12 +33,15 @@ FIELD_LENGTHS = {
     'current_password': 128,
     'new_password': 128,
     'confirm_new_password': 128,
-    'documento_visitante': 10,
-    'numero_documento': 10,
+    'documento_visitante': 20,
+    'numero_documento': 20,
     'telefono': 10,
-    'nombres': 50,
-    'apellidos': 100,
+    'nombres': 35,
+    'apellidos': 35,
+    'nombre_visitante': 35,
     'correo': 100,
+    'descripcion': 255,
+    'periodo': 7,
     'observacion': 200,
 }
 INTEGER_BOUNDS = {
@@ -41,6 +57,7 @@ def validar_nombre_persona(value):
             'Usa solo letras, espacios, guiones o apóstrofos; no ingreses números.',
             code='invalid_person_name',
         )
+    validar_texto_coherente(normalized)
 
 
 def validar_nombre_usuario(value):
@@ -75,6 +92,15 @@ def validar_correo(value):
         forms.EmailField().clean(value)
 
 
+def validar_texto_coherente(value):
+    normalized = unicodedata.normalize('NFC', value.strip())
+    if CONSONANT_RUN_PATTERN.search(normalized):
+        raise forms.ValidationError(
+            'Revisa el texto: contiene una secuencia de letras que no parece una palabra.',
+            code='invalid_text_sequence',
+        )
+
+
 class InputValidationMixin:
     """Aplica validaciones compartidas y límites HTML/servidor a los formularios."""
 
@@ -82,7 +108,11 @@ class InputValidationMixin:
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
             if isinstance(field, forms.CharField):
-                max_length = FIELD_LENGTHS.get(name, field.max_length or 500)
+                configured_max_length = FIELD_LENGTHS.get(name)
+                if field.max_length is not None and configured_max_length is not None:
+                    max_length = min(field.max_length, configured_max_length)
+                else:
+                    max_length = configured_max_length or field.max_length or 500
                 if field.max_length is None or max_length < field.max_length:
                     field.max_length = max_length
                     field.validators.append(MaxLengthValidator(max_length))
@@ -99,9 +129,20 @@ class InputValidationMixin:
                         'pattern': "[A-Za-zÀ-ÖØ-öø-ÿ'’ -]+",
                         'title': 'Ingresa al menos 2 letras; usa solo letras, espacios, guiones o apóstrofos.',
                     })
-                elif name == 'username':
+                elif name == 'username' and not field.disabled:
                     field.validators.append(validar_nombre_usuario)
+                    field.validators.append(validar_texto_coherente)
                     field.widget.attrs['autocomplete'] = 'username'
+                elif name in DOCUMENT_NUMBER_FIELDS and 'tipo_documento' in self.fields:
+                    field.widget.attrs.update({
+                        'minlength': 6,
+                        'maxlength': 20,
+                        'inputmode': 'text',
+                        'pattern': '[A-Za-z0-9]{6,20}',
+                        'data-document-type-field': 'tipo_documento',
+                        'title': 'El formato del documento depende del tipo seleccionado.',
+                    })
+                    field.widget.attrs.pop('data-input-filter', None)
                 elif name in NUMERIC_FIELDS:
                     field.validators.append(validar_digitos)
                     if name == 'telefono':
@@ -109,20 +150,26 @@ class InputValidationMixin:
                         field.validators.append(MinLengthValidator(field.min_length))
                         field.validators.append(validar_telefono)
                         field.widget.attrs['minlength'] = field.min_length
-                    elif name == 'numero_documento':
-                        field.min_length = max(field.min_length or 1, 1)
+                    elif name in DOCUMENT_NUMBER_FIELDS:
+                        field.min_length = max(field.min_length or 6, 6)
                         field.validators.append(MinLengthValidator(field.min_length))
                         field.widget.attrs['minlength'] = field.min_length
                     field.widget.attrs.update({
                         'inputmode': 'numeric',
                         'data-input-filter': 'digits',
-                        'pattern': '[0-9]{10}' if name == 'telefono' else '[0-9]{1,10}',
+                        'pattern': (
+                            '[0-9]{10}'
+                            if name == 'telefono'
+                            else f'[0-9]{{6,{field.max_length}}}'
+                        ),
                         'title': 'Ingresa solo dígitos numéricos.',
                     })
                 elif name == 'correo':
                     field.validators.append(validar_correo)
                     field.widget.attrs['type'] = 'email'
                     field.widget.attrs['autocomplete'] = 'email'
+                elif name not in STRUCTURED_TEXT_FIELDS and not field.disabled:
+                    field.validators.append(validar_texto_coherente)
 
             if isinstance(field, forms.IntegerField) and name in INTEGER_BOUNDS:
                 minimum, maximum = INTEGER_BOUNDS[name]

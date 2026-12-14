@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from apps.core.formularios.validacion import ValidatedForm, ValidatedModelForm
 from apps.core.models import TipoDocumento, Usuario as UsuarioEsquema
 from apps.core.seguridad.validaciones_contrasena import AYUDA_CONTRASENA
+from apps.core.validaciones_documento import mensaje_validacion_documento
 from apps.personas.models import Persona
 
 
@@ -35,7 +36,9 @@ class RegistroPersonaForm(ValidatedModelForm):
             field.widget.attrs.setdefault('class', 'field-input')
             if name in placeholders:
                 field.widget.attrs['placeholder'] = placeholders[name]
-        self.fields['numero_documento'].help_text = 'Solo nÃºmeros, mÃ¡ximo 10 dÃ­gitos.'
+        self.fields['numero_documento'].help_text = (
+            'El formato depende del tipo de documento seleccionado.'
+        )
         self.fields['telefono'].help_text = 'Opcional. Si lo ingresas, debe tener exactamente 10 dÃ­gitos.'
         self.fields['correo'].required = False
 
@@ -48,10 +51,13 @@ class RegistroPersonaForm(ValidatedModelForm):
         return nombre or abrev or str(obj.pk)
 
     def clean_numero_documento(self):
-        import re
         val = (self.cleaned_data.get('numero_documento') or '').strip()
-        if not re.fullmatch(r'\d{1,10}', val):
-            raise forms.ValidationError('El nÃºmero de documento debe tener solo dÃ­gitos (mÃ¡ximo 10). Ej: 1234567890.')
+        error = mensaje_validacion_documento(
+            self.cleaned_data.get('tipo_documento'),
+            val,
+        )
+        if error:
+            raise forms.ValidationError(error)
         return val
 
     def clean_telefono(self):

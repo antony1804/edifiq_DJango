@@ -64,7 +64,7 @@ from .tableros import (
     dashboard_residente,
     dashboard_vigilante,
 )
-from .usuarios import usuario_bloquear_view, usuario_validar_view
+from .usuarios import usuario_bloquear_view, usuario_validar_view, usuarios_validar_todos_view
 from .visitas import (
     visita_autorizar_redirect,
     visita_autorizar_view,
@@ -140,6 +140,7 @@ __all__ = [
     'torre_masiva',
     'usuario_bloquear_view',
     'usuario_validar_view',
+    'usuarios_validar_todos_view',
     'visita_autorizar_redirect',
     'visita_autorizar_view',
     'visita_cancelar_redirect',

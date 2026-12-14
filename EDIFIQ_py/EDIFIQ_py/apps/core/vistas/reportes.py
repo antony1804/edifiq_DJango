@@ -41,7 +41,7 @@ def reporte_pdf(request, slug):
         return HttpResponseForbidden('Sin permiso')
     title, model = MODULES[slug]
     qs = scoped(request.user, slug, model.objects.all())
-    _rol, rol_nombre, _slug = resolve_schema_role(request.user)
+    _, rol_nombre, _ = resolve_schema_role(request.user)
     q = request.GET.get('q', '').strip()[:100]
     if q:
         cond = Q()
@@ -158,6 +158,8 @@ def reporte_pdf(request, slug):
         visita_estado_display,
         filtros=filters,
         total_registros=total_registros,
+        generated_by=request.user.username,
+        generated_by_role=rol_nombre,
     )
 
 

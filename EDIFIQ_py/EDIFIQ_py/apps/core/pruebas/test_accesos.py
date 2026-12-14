@@ -1,6 +1,7 @@
 from apps.core.pruebas.base import BasePruebasResidenciales
 from datetime import date, timedelta
-from apps.core.models import Rol, Usuario
+from unittest.mock import patch
+from apps.core.models import EstadoUsuario, Rol, Usuario
 from apps.core.seguridad.autenticacion_esquema import set_schema_password
 from apps.personas.models import Persona
 from apps.residentes.models import ApartamentoPersona
@@ -8,6 +9,52 @@ from apps.reservas.models import Reserva
 
 
 class AccesosTests(BasePruebasResidenciales):
+    def test_administrador_puede_validar_todas_las_cuentas_pendientes(self):
+        estado_pendiente = EstadoUsuario.objects.create(nombre='Pendiente de validación')
+        usuarios_pendientes = []
+        for suffix in ('uno', 'dos'):
+            persona = Persona.objects.create(
+                tipo_documento=self.tipo_doc,
+                numero_documento=f'20000000{suffix[-1]}',
+                nombres=f'Pendiente {suffix}',
+                apellidos='Prueba',
+            )
+            usuarios_pendientes.append(
+                Usuario.objects.create(
+                    username=f'pendiente_{suffix}',
+                    password=set_schema_password('prueba-segura-123'),
+                    estado_usuario=estado_pendiente,
+                    persona=persona,
+                    rol=self.rol_residente,
+                )
+            )
+        self.login_schema_user(self.admin_user)
+
+        with patch('apps.core.vistas.usuarios.schedule_user_validated_email') as schedule_email:
+            response = self.client.post('/administrador/modulo/usuarios/validar-todos/')
+
+        self.assertRedirects(
+            response,
+            '/administrador/modulo/usuarios/',
+            fetch_redirect_response=False,
+        )
+        for usuario in usuarios_pendientes:
+            usuario.refresh_from_db()
+            self.assertEqual(usuario.estado_usuario_id, self.estado_activo.pk)
+        self.assertEqual(schedule_email.call_count, len(usuarios_pendientes))
+        self.assertContains(self.client.get('/administrador/modulo/usuarios/?vista=validar'), 'Validar todos')
+
+    def test_usuario_no_administrador_no_puede_validar_todos(self):
+        self.login_schema_user(self.tenant_user)
+
+        response = self.client.post('/administrador/modulo/usuarios/validar-todos/')
+
+        self.assertRedirects(
+            response,
+            '/residente/',
+            fetch_redirect_response=False,
+        )
+
     def test_inicio_muestra_landing_aunque_haya_una_sesion_activa(self):
         self.login_schema_user(self.admin_user)
 

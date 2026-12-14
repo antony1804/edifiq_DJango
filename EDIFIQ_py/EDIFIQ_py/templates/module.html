@@ -30,6 +30,12 @@
       {% if role == 'Administrador' %}<a class="secondary linkbutton" href="{% url role_ns|add:':carga_masiva_personas' %}">Subida masiva</a>{% endif %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-persona-form" data-modal-title="Registrar persona" data-modal-url="{% url role_ns|add:':create' 'personas' %}?modal=1">+ Registrar persona</button>{% endif %}
     {% elif slug == 'usuarios' %}
+      {% if role == 'Administrador' and usuarios_vista == 'validar' %}
+        <form class="inline" action="{% url role_ns|add:':usuarios_validar_todos' %}" method="post" onsubmit="return confirm('¿Está seguro de validar a todos los usuarios pendientes?');">
+          {% csrf_token %}
+          <button type="submit" class="secondary linkbutton">Validar todos</button>
+        </form>
+      {% endif %}
       {% if can_create %}<button type="button" class="primary linkbutton js-open-usuario-form" data-modal-title="Registrar usuario" data-modal-url="{% url role_ns|add:':create' 'usuarios' %}?modal=1">+ Registrar usuario</button>{% endif %}
     {% else %}
       {% if can_bulk %}<a class="secondary linkbutton" href="{% url role_ns|add:':torre_masiva' %}">Crear torre masiva</a>{% endif %}
